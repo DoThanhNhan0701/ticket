@@ -89,6 +89,7 @@ export function SettingsList({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       <DataSearch
+        inlineOnMobile
         iconOnlyOnMobile
         className="flex-none sm:max-w-none sm:justify-between"
         label={t("settings", "Tìm kiếm {0}", [config.label])}

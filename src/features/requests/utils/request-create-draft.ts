@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import { addBusinessDays, format } from "date-fns";
 import { z } from "zod";
 import {
   createdRequestSchema,
@@ -10,6 +11,7 @@ const draftSchema = z.object({
   version: z.literal(1),
   fileKey: z.string(),
   savedAt: z.number(),
+  defaultDueDate: z.string().optional(),
   values: z.object({
     handling_group: z.string(),
     ticket_type: z.string(),
@@ -137,6 +139,33 @@ export async function writeDraftFiles(key: string, files: File[]) {
     transaction.onabort = () => reject(transaction.error);
   });
 }
+export function defaultRequestDueDate(date = new Date()) {
+  return format(addBusinessDays(date, 5), "dd/MM/yyyy");
+}
+
+export function hasRequestDraftContent(
+  { values, files, created }: RequestCreateDraft,
+  defaultDueDate: string,
+  defaultCompany: string,
+) {
+  return Boolean(
+    created ||
+    files.length ||
+    values.ticket_type ||
+    values.approve_user ||
+    (values.fore_cus && values.fore_cus !== defaultCompany) ||
+    values.bophansudung ||
+    values.other1.length ||
+    values.vanphong ||
+    values.title.trim() ||
+    values.description.trim() ||
+    values.duedate !== defaultDueDate ||
+    values.rows.some(({ values }) =>
+      Object.values(values).some((value) => value.trim()),
+    ),
+  );
+}
+
 export function createDraft(
   values: CreateRequestValues,
   files: File[],

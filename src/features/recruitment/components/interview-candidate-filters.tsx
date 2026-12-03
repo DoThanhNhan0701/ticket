@@ -1,6 +1,7 @@
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { t, useLocale } from "@/i18n";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { InputField } from "@/components/form/input-field";
 import { SelectField } from "@/components/form/select-field";
@@ -48,9 +49,25 @@ export function InterviewCandidateFilters({
     setAdvancedOpen(false);
     setMobileOpen(false);
   };
-  const submit = form.handleSubmit(apply, (errors) => {
-    if (errors.gender) setAdvancedOpen(true);
-  });
+  const keyword = useWatch({ control: form.control, name: "search" });
+  const markSearched = useDebouncedSearch(
+    keyword?.trim() ?? "",
+    () => {
+      void form.handleSubmit((input) => {
+        onApply({ ...input, search: input.search.trim() });
+      })();
+    },
+    !busy,
+  );
+  const submit = form.handleSubmit(
+    (input) => {
+      markSearched();
+      apply(input);
+    },
+    (errors) => {
+      if (errors.gender) setAdvancedOpen(true);
+    },
+  );
   const genderField = (
     <SelectField
       {...shared}

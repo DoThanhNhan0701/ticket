@@ -1,3 +1,5 @@
+import { useDebounce } from "@/hooks/use-debounce";
+import { searchDebounceMs } from "@/hooks/use-debounced-search";
 import { t, useLocale } from "@/i18n";
 import { useState, type ReactNode } from "react";
 import {
@@ -132,6 +134,7 @@ function MultiSelectInput({
   useLocale();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, searchDebounceMs);
   const isDisabled = disabled || isLoading;
   const selectedValues = getSelectedValues(value);
   const selectedOptions = options.filter((option) =>
@@ -140,7 +143,7 @@ function MultiSelectInput({
   const filteredOptions = options.filter((option) =>
     `${option.label} ${option.value}`
       .toLowerCase()
-      .includes(search.toLowerCase()),
+      .includes(debouncedSearch.toLowerCase()),
   );
   const removeOption = (selected: string) =>
     onChange(selectedValues.filter((item) => item !== selected));

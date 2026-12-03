@@ -126,6 +126,7 @@ export function RequestAssignmentPanel({
   return (
     <RequestFormSection
       step={1}
+      stackDescription
       title={t("request-create", "Loại yêu cầu")}
       description={t(
         "request-create",

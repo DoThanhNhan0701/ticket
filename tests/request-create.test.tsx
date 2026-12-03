@@ -4,7 +4,7 @@ import { refreshFailedQueries } from "./fixtures/refresh-failed-queries";
 import { expectErrorToast } from "./fixtures/assert-error-toast";
 import { toast } from "sonner";
 import { Blob as NodeBlob } from "node:buffer";
-import { addDays, format, startOfToday } from "date-fns";
+import { addBusinessDays, addDays, format, startOfToday } from "date-fns";
 import {
   act,
   cleanup,
@@ -289,6 +289,17 @@ it("shows general and additional fields immediately and reveals details after ch
     "Ghi chú nhập trước",
   );
   expect(calls("/ticket_manager")).toHaveLength(0);
+});
+
+it("loads detail fields with invalid legacy column widths", async () => {
+  const groups = structuredClone(createTemplate);
+  groups[0].children[0].widthcol = "200px";
+  groups[0].children[1].widthcol = 0;
+  template = { forms: groups };
+  renderPage();
+  await ready();
+  await chooseType();
+  expect(await screen.findByRole("group", { name: "Dòng 1" })).toBeTruthy();
 });
 
 it("does not show required field errors on focus or blur before Create is clicked", async () => {
@@ -1764,6 +1775,43 @@ it("keeps entered rows, notes and attachments when template and lookup APIs relo
   );
   expect(screen.getByRole("button", { name: "Bỏ tệp keep.txt" })).toBeTruthy();
   expect(calls("/ticket_manager")).toHaveLength(0);
+});
+
+it("ignores old drafts containing only automatic defaults and keeps a reset form out of storage", async () => {
+  const key = "request-create-draft:v1:42:new";
+  sessionStorage.setItem(
+    key,
+    JSON.stringify({
+      version: 1,
+      fileKey: "empty-draft",
+      savedAt: Date.now(),
+      files: [],
+      values: {
+        handling_group: "",
+        ticket_type: "",
+        approve_user: "",
+        fore_cus: "2",
+        bophansudung: "",
+        other1: [],
+        vanphong: "",
+        title: "",
+        description: "",
+        duedate: format(addBusinessDays(new Date(), 5), "dd/MM/yyyy"),
+        rows: [{ values: {} }],
+      },
+    }),
+  );
+  renderPage();
+  await ready();
+  expect(
+    screen.queryByText("Đã khôi phục bản nháp yêu cầu của bạn."),
+  ).toBeNull();
+  expect(sessionStorage.getItem(key)).toBeNull();
+
+  change("create-title", "Bản nháp");
+  expect(sessionStorage.getItem(key)).toContain("Bản nháp");
+  fireEvent.click(screen.getByRole("button", { name: "Làm lại" }));
+  expect(sessionStorage.getItem(key)).toBeNull();
 });
 
 it("restores an incomplete draft after remount and isolates it from another account", async () => {

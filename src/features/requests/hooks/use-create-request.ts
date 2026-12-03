@@ -2,7 +2,7 @@ import { t } from "@/i18n";
 import { getRequestGroupNameError } from "../utils/request-code";
 import { APP_ROUTES } from "@/constants/routes";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { addBusinessDays, format } from "date-fns";
+import { defaultRequestDueDate } from "../utils/request-create-draft";
 import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +47,7 @@ function defaults(company = ""): CreateRequestValues {
     vanphong: "",
     title: "",
     description: "",
-    duedate: format(addBusinessDays(new Date(), 5), "dd/MM/yyyy"),
+    duedate: defaultRequestDueDate(),
     rows: [{ values: {} }],
   };
 }
@@ -140,7 +140,8 @@ export function useCreateRequest() {
       const creation = getCreateRequestGroups(forms);
       // Existing processing sections can contain blank or repeated legacy
       // labels. Validate creation fields while preserving those later sections.
-      if (creation.length) prepareTemplate(creation);
+      if (creation.length)
+        prepareTemplate(creation, { validateColumnWidths: false });
       return {
         ...data,
         forms,
@@ -217,7 +218,11 @@ export function useCreateRequest() {
   });
   const draft = useRequestCreateDraft({
     ...draftKey,
-    enabled: clone.ready,
+    enabled: clone.ready && !lookups.isPending,
+    defaultCompany:
+      lookups.data?.customers.length === 1
+        ? String(lookups.data.customers[0].id)
+        : "",
     form,
     files,
     setFiles,

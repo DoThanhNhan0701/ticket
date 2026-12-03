@@ -1,3 +1,5 @@
+import { useDebounce } from "@/hooks/use-debounce";
+import { searchDebounceMs } from "@/hooks/use-debounced-search";
 import { t, useLocale } from "@/i18n";
 import { useRef, useState } from "react";
 import { ChevronDownIcon } from "lucide-react";
@@ -19,9 +21,8 @@ export function CalendarYearPicker({
   const [search, setSearch] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
-  const visibleYears = options.filter((option) =>
-    option.label.includes(search.trim()),
-  );
+  const query = useDebounce(search.trim(), searchDebounceMs);
+  const visibleYears = options.filter((option) => option.label.includes(query));
 
   function selectYear(year: number) {
     goToMonth(new Date(year, months[0].date.getMonth(), 1));

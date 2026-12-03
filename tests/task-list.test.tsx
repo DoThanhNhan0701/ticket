@@ -341,11 +341,10 @@ it.each(pages)(
         document.querySelector('[data-slot="popover-content"]'),
       ).toBeNull(),
     );
-    expect(screen.getByRole("dialog", { name: "Lọc nâng cao" })).toBeTruthy();
+    expect(screen.getByRole("form", { name: "Lọc nâng cao" })).toBeTruthy();
     await select("Nhóm nhiệm vụ", "Đang xử lý");
     if (path === "/tasks") await select("Gắn thẻ", "Được gắn thẻ");
     expect(calls(endpoint)).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
     await waitFor(() => expect(params(endpoint).team_id).toBe("1,2"));
     await ready(label);
     expect(params(endpoint)).toMatchObject({
@@ -371,7 +370,6 @@ it.each(pages)(
     });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     await ready(label);
-    fireEvent.click(screen.getByRole("button", { name: "Lọc nâng cao" }));
     expect(
       screen.getByRole("button", { name: "Bỏ chọn Frontend" }),
     ).toBeTruthy();

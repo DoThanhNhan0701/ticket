@@ -61,7 +61,7 @@ export function RequestAssignmentFields({
     },
   ] as const;
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-1 items-start gap-2.5 lg:grid-cols-2">
       {fields.map((field) => (
         <SelectField
           key={field.name}
@@ -90,7 +90,7 @@ export function RequestGeneralFields({
 }: Readonly<FieldsProps>) {
   useLocale();
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-1 items-start gap-2.5 lg:grid-cols-2">
       <InputField
         control={form.control}
         name="title"
@@ -98,9 +98,9 @@ export function RequestGeneralFields({
         label={t("request-create", "Tiêu đề yêu cầu")}
         placeholder={t("request-create", "Bạn cần hỗ trợ việc gì?")}
         maxLength={300}
+        className="lg:col-span-2"
         required
         disabled={disabled}
-        className="sm:col-span-2 xl:col-span-4"
       />
       <SelectField
         control={form.control}

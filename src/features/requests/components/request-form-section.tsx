@@ -5,12 +5,14 @@ export function RequestFormSection({
   step,
   title,
   description,
+  stackDescription = false,
   actions,
   children,
 }: Readonly<{
   step?: number;
   title: ReactNode;
   description?: string;
+  stackDescription?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }>) {
@@ -29,7 +31,9 @@ export function RequestFormSection({
               {step}
             </span>
           )}
-          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+          <div
+            className={`min-w-0 flex-1 ${stackDescription ? "space-y-0.5" : "flex flex-wrap items-baseline gap-x-2"}`}
+          >
             <h2 className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-4 font-semibold">
               {title}
             </h2>

@@ -1,6 +1,12 @@
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { t, useLocale } from "@/i18n";
 import { useEffect, useState, type ReactNode } from "react";
-import { useForm, useWatch, type Control } from "react-hook-form";
+import {
+  useForm,
+  useWatch,
+  type Control,
+  type UseFormReturn,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { InputField } from "@/components/form/input-field";
 import { DatePickerField } from "@/components/form/date-picker-field";
@@ -66,9 +72,16 @@ export function RecruitmentFilters({
     setAdvancedOpen(false);
     setMobileOpen(false);
   };
-  const submit = form.handleSubmit(apply, () => {
-    if (hasAdvanced) setAdvancedOpen(true);
-  });
+  const markSearched = useRecruitmentKeywordSearch(form, mode, busy, onApply);
+  const submit = form.handleSubmit(
+    (input) => {
+      markSearched();
+      apply(input);
+    },
+    () => {
+      if (hasAdvanced) setAdvancedOpen(true);
+    },
+  );
   const advancedFields = (
     <RecruitmentAdvancedFields mode={mode} lookups={lookups} {...shared} />
   );
@@ -220,6 +233,31 @@ export function RecruitmentFilters({
         </div>
       </form>
     </ResponsiveFilters>
+  );
+}
+
+function useRecruitmentKeywordSearch(
+  form: UseFormReturn<Record<string, string>>,
+  mode: "requests" | "candidates" | "interviews" | "reports",
+  busy: boolean,
+  onApply: (values: Record<string, string>) => void,
+) {
+  const keyword = useWatch({
+    control: form.control,
+    name: mode === "requests" ? "title" : "search",
+  });
+  return useDebouncedSearch(
+    keyword?.trim() ?? "",
+    () => {
+      void form.handleSubmit((input) => {
+        onApply({
+          ...input,
+          from_date: recruitmentDate(input.from_date),
+          to_date: recruitmentDate(input.to_date),
+        });
+      })();
+    },
+    !busy && (mode === "requests" || mode === "candidates"),
   );
 }
 

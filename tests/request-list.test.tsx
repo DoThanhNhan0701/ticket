@@ -43,6 +43,7 @@ let allResponse: () => Response | Promise<Response>;
 let typesResponse: () => Response | Promise<Response>;
 
 beforeEach(() => {
+  localStorage.clear();
   vi.stubGlobal(
     "ResizeObserver",
     vi.fn(function () {
@@ -458,48 +459,58 @@ it("submits trimmed quick search, clears advanced filters, preserves status and 
   ).toBe("2");
 });
 
-it.each(["close", "Escape"])(
-  "opens advanced filters on demand and discards unapplied edits on %s",
-  async (action) => {
-    renderList("/requests?title=applied");
-    await ready();
-    expect(screen.queryByRole("dialog")).toBeNull();
-    const trigger = screen.getByRole("button", { name: "Lọc nâng cao" });
-    fireEvent.click(trigger);
-    const drawer = await screen.findByRole("dialog", { name: "Lọc nâng cao" });
-    fireEvent.change(within(drawer).getByLabelText("Tiêu đề"), {
+it("remembers whether advanced filters are open separately for each pathname", async () => {
+  auth.permissions = { can_view: true, can_allticket: true };
+  renderList();
+  await ready();
+  const filters = () => screen.getByRole("button", { name: "Lọc nâng cao" });
+  expect(filters().getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(filters());
+  fireEvent.click(screen.getByRole("button", { name: "Open all list" }));
+  await allReady();
+  expect(filters().getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(screen.getByRole("button", { name: "Open created list" }));
+  await ready();
+  expect(filters().getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(filters());
+  cleanup();
+  renderList("/requests?page=2");
+  await ready();
+  expect(filters().getAttribute("aria-expanded")).toBe("false");
+});
+
+it("opens advanced filters inline and searches after 700 ms", async () => {
+  renderList("/requests?title=applied");
+  await ready();
+  expect(screen.queryByRole("form", { name: "Lọc nâng cao" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Lọc nâng cao" }));
+  const filters = screen.getByRole("form", { name: "Lọc nâng cao" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  vi.useFakeTimers();
+  try {
+    fireEvent.change(within(filters).getByLabelText("Tiêu đề"), {
       target: { value: "draft" },
     });
+    await act(() => vi.advanceTimersByTimeAsync(699));
     expect(listCalls()).toHaveLength(1);
-    if (action === "Escape")
-      fireEvent.keyDown(drawer, { key: "Escape", code: "Escape" });
-    else
-      fireEvent.click(
-        within(drawer).getByRole("button", { name: "Đóng bộ lọc nâng cao" }),
-      );
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(trigger));
     expect(lastParams().title).toBe("applied");
-    fireEvent.click(trigger);
-    const reopened = await screen.findByRole("dialog", {
-      name: "Lọc nâng cao",
-    });
-    expect(
-      (within(reopened).getByLabelText("Tiêu đề") as HTMLInputElement).value,
-    ).toBe("applied");
-  },
-);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+  } finally {
+    vi.useRealTimers();
+  }
+  await waitFor(() => expect(lastParams().title).toBe("draft"));
+});
 
-it("clears advanced filters from the drawer while preserving quick search and status", async () => {
+it("clears advanced filters inline while preserving quick search and status", async () => {
   renderList(
     "/requests?page=2&title=applied&searchAll=laptop&ticket_status_name=Đang+xử+lý",
   );
   await ready();
   fireEvent.click(screen.getByRole("button", { name: "Lọc nâng cao" }));
-  const drawer = await screen.findByRole("dialog", { name: "Lọc nâng cao" });
-  fireEvent.click(
-    within(drawer).getByRole("button", { name: "Xóa bộ lọc nâng cao" }),
-  );
+  const drawer = await screen.findByRole("form", { name: "Lọc nâng cao" });
+  fireEvent.change(within(drawer).getByLabelText("Tiêu đề"), {
+    target: { value: "" },
+  });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await waitFor(() =>
     expect(lastParams()).toMatchObject({
@@ -581,7 +592,6 @@ it("applies advanced fields using the backend names and YYYY-MM-DD date format",
   };
   for (const [label, value] of Object.entries(fields))
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
-  fireEvent.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
   await waitFor(() =>
     expect(screen.queryByRole("dialog", { name: "Lọc nâng cao" })).toBeNull(),
   );
@@ -644,7 +654,6 @@ it("selects a future due date with the shared calendar and submits its ISO date"
   expect(
     (screen.getByLabelText("Ngày mong muốn") as HTMLInputElement).value,
   ).toBe("22/10/2027");
-  fireEvent.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
   await waitFor(() =>
     expect(lastParams()).toMatchObject({ page: "1", duedate: "2027-10-22" }),
   );
@@ -896,7 +905,6 @@ it("submits real status and request-type IDs with all-request advanced fields an
   expect(allListParams().ticket_status).toBe("9");
   expect(allListParams().ticket_status_name).toBeUndefined();
   fireEvent.click(screen.getByRole("button", { name: "Lọc nâng cao" }));
-  await screen.findByRole("dialog");
   await selectOption("Loại yêu cầu", "IT - Thiết bị");
   fireEvent.change(screen.getByLabelText("Người xử lý"), {
     target: { value: " Support " },
@@ -913,7 +921,6 @@ it("submits real status and request-type IDs with all-request advanced fields an
   fireEvent.change(screen.getByLabelText("Cập nhật bởi"), {
     target: { value: " Bình " },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
   await waitFor(() =>
     expect(allListParams()).toMatchObject({
       ticket_type_id: "17",
@@ -928,9 +935,6 @@ it("submits real status and request-type IDs with all-request advanced fields an
     }),
   );
   await allReady();
-  expect(screen.getByRole("button", { name: "Lọc nâng cao" }).textContent).toBe(
-    "6",
-  );
   fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
   await allReady();
   expect(allListParams()).toEqual({
@@ -945,8 +949,6 @@ it("submits real status and request-type IDs with all-request advanced fields an
   expect(
     screen.getByRole("button", { name: "Hoàn thành", pressed: true }),
   ).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Lọc nâng cao" }));
-  await screen.findByRole("dialog");
   expect(
     screen.getByRole("combobox", { name: "Loại yêu cầu" }).textContent,
   ).toContain("IT - Thiết bị");
@@ -1020,13 +1022,12 @@ it("keeps all-request records available when request-type options fail and retri
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   expect(allListParams().ticket_type_id).toBe("17");
   fireEvent.click(screen.getByRole("button", { name: "Lọc nâng cao" }));
-  await screen.findByRole("dialog");
   expect(
     screen.getByRole("combobox", { name: "Loại yêu cầu" }).textContent,
   ).toContain("IT - Thiết bị");
 });
 
-it("searches request types without accents, applies only on submit and keeps the drawer open on Escape", async () => {
+it("searches request types without accents, applies after debounce and keeps the inline form visible on Escape", async () => {
   auth.permissions = { can_allticket: true };
   typesResponse = () =>
     Response.json([
@@ -1041,7 +1042,7 @@ it("searches request types without accents, applies only on submit and keeps the
   renderList("/requests/all?page=2");
   await allReady();
   fireEvent.click(screen.getByRole("button", { name: "Lọc nâng cao" }));
-  const drawer = await screen.findByRole("dialog", { name: "Lọc nâng cao" });
+  const drawer = await screen.findByRole("form", { name: "Lọc nâng cao" });
   const trigger = screen.getByRole("combobox", { name: "Loại yêu cầu" });
   fireEvent.click(trigger);
   let search = await screen.findByRole("combobox", {
@@ -1063,14 +1064,12 @@ it("searches request types without accents, applies only on submit and keeps the
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   expect(trigger.textContent).toContain("IT - Thiết bị");
   expect(fetchMock).toHaveBeenCalledTimes(before);
-  expect(screen.getByRole("dialog", { name: "Lọc nâng cao" })).toBe(drawer);
-  fireEvent.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
+  expect(screen.getByRole("form", { name: "Lọc nâng cao" })).toBe(drawer);
   await waitFor(() =>
     expect(allListParams()).toMatchObject({ page: "1", ticket_type_id: "17" }),
   );
   await allReady();
-  fireEvent.click(screen.getByRole("button", { name: "Lọc nâng cao" }));
-  await screen.findByRole("dialog", { name: "Lọc nâng cao" });
+  await screen.findByRole("form", { name: "Lọc nâng cao" });
   fireEvent.click(screen.getByRole("combobox", { name: "Loại yêu cầu" }));
   search = await screen.findByRole("combobox", { name: "Tìm loại yêu cầu" });
   expect((search as HTMLInputElement).value).toBe("");
@@ -1078,7 +1077,7 @@ it("searches request types without accents, applies only on submit and keeps the
   expect(await screen.findByText("Không tìm thấy kết quả.")).toBeTruthy();
   fireEvent.keyDown(search, { key: "Escape", code: "Escape" });
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
-  expect(screen.getByRole("dialog", { name: "Lọc nâng cao" })).toBeTruthy();
+  expect(screen.getByRole("form", { name: "Lọc nâng cao" })).toBeTruthy();
   await waitFor(() =>
     expect(document.activeElement).toBe(
       screen.getByRole("combobox", { name: "Loại yêu cầu" }),
@@ -1097,7 +1096,6 @@ it("searches request types without accents, applies only on submit and keeps the
   fireEvent.click(
     await screen.findByRole("option", { name: "Tất cả loại yêu cầu" }),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
   await waitFor(() => expect(allListParams().ticket_type_id).toBeUndefined());
 });
 
@@ -1228,7 +1226,6 @@ it.each(approvalPages)(
     for (const [name, value] of Object.entries(fields))
       fireEvent.change(screen.getByLabelText(name), { target: { value } });
     expect(listCalls()).toHaveLength(3);
-    fireEvent.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
     await waitFor(() => expect(lastParams().username_create).toBe("Requester"));
     await ready(label);
     expect(lastParams()).toMatchObject({
@@ -1244,9 +1241,6 @@ it.each(approvalPages)(
       ticket_status_name: "Hoàn thành",
     });
     expect(lastParams().approve_user_name).toBeUndefined();
-    expect(
-      screen.getByRole("button", { name: "Lọc nâng cao" }).textContent,
-    ).toBe("7");
     fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
     await ready(label);
     expect(lastParams()).toEqual({
@@ -1258,7 +1252,6 @@ it.each(approvalPages)(
     });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     await ready(label);
-    fireEvent.click(screen.getByRole("button", { name: "Lọc nâng cao" }));
     expect(
       (screen.getByLabelText("Người yêu cầu") as HTMLInputElement).value,
     ).toBe("Requester");

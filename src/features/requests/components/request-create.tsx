@@ -65,10 +65,11 @@ export function RequestCreate() {
     >
       <RequestRowsValidation form={model.form} groups={model.groups} />
       <RequestCreateMessages model={model} />
-      <div className="relative min-w-0 space-y-1.5">
+      <div className="relative grid min-w-0 grid-cols-1 gap-1.5 md:grid-cols-2">
         <RequestAssignmentPanel model={model} disabled={disabled} />
         <RequestFormSection
           step={2}
+          stackDescription
           title={t("request-create", "Thông tin yêu cầu")}
           description={t(
             "request-create",
@@ -95,6 +96,7 @@ export function RequestCreate() {
       />
       <RequestFormSection
         step={4}
+        stackDescription
         title={t("request-create", "Thông tin bổ sung")}
         description={t(
           "request-create",

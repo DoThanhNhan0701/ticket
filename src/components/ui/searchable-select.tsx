@@ -4,6 +4,7 @@ import { Combobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { normalizeSearchText } from "@/lib/search";
+import { searchDebounceMs } from "@/hooks/use-debounced-search";
 import { useDebounce } from "@/hooks/use-debounce";
 import { controlClassName } from "./control-styles";
 import { Input } from "./input";
@@ -48,7 +49,9 @@ export function SearchableSelect({
   useLocale();
   const [search, setSearch] = useState("");
   const [searchSession, setSearchSession] = useState(0);
-  const query = normalizeSearchText(useDebounce(search, 300, searchSession));
+  const query = normalizeSearchText(
+    useDebounce(search, searchDebounceMs, searchSession),
+  );
   const filteredOptions = useMemo(
     () =>
       options.filter((option) =>

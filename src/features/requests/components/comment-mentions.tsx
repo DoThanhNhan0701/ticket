@@ -2,6 +2,7 @@ import { t, useLocale } from "@/i18n";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Textarea } from "@/components/ui/textarea";
+import { searchDebounceMs } from "@/hooks/use-debounced-search";
 import { useDebounce } from "@/hooks/use-debounce";
 import { searchMentionUsers } from "../api/ticket-discussion-api";
 
@@ -31,7 +32,7 @@ export function CommentMentions({
   const [dismissed, setDismissed] = useState(false);
   const [selected, setSelected] = useState(0);
   const mention = focused && !dismissed ? mentionAtCaret(value, caret) : null;
-  const search = useDebounce(mention?.search ?? "", 300);
+  const search = useDebounce(mention?.search ?? "", searchDebounceMs);
   const users = useQuery({
     queryKey: ["comment-mention-users", search],
     queryFn: ({ signal }) => searchMentionUsers(search, signal),

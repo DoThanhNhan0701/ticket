@@ -14,7 +14,10 @@ import { AsyncButton } from "@/components/ui/async-button";
 import { ErrorAlert } from "@/components/error-alert";
 import { TruncatedText } from "@/components/truncated-text";
 import { downloadFile } from "@/lib/download";
-import type { TemplateGroup } from "@/features/settings/schemas/template-schema";
+import {
+  parseTemplateColumnWidth,
+  type TemplateGroup,
+} from "@/features/settings/schemas/template-schema";
 import type { RequestType } from "../types";
 import type { CreateRequestValues } from "../schemas/create-request-schema";
 import {
@@ -34,8 +37,7 @@ import { RequestFormSection } from "./request-form-section";
 function detailColumnWidth(field: ReturnType<typeof detailFields>[number]) {
   const minimum =
     field.type === "range-date-text" && !fieldOptions(field).length ? 440 : 200;
-  const configured = Number(field.widthcol);
-  return Number.isFinite(configured) ? Math.max(minimum, configured) : minimum;
+  return Math.max(minimum, parseTemplateColumnWidth(field.widthcol) ?? minimum);
 }
 
 export const RequestDetailRows = memo(function RequestDetailRows({
@@ -103,6 +105,7 @@ export const RequestDetailRows = memo(function RequestDetailRows({
     >
       <RequestFormSection
         step={3}
+        stackDescription
         title={
           <span
             className="block min-w-0 truncate"
@@ -182,7 +185,7 @@ export const RequestDetailRows = memo(function RequestDetailRows({
           className="relative min-w-0 max-w-full overflow-x-auto rounded-lg pb-1"
         >
           <div
-            className="min-w-full space-y-1 pr-3 sm:[--row-actions-width:7rem]"
+            className="min-w-full space-y-1 pr-3 sm:[--row-actions-width:5.5rem]"
             style={{
               minWidth: `calc(${minimumWidth}px + 0.75rem + var(--row-actions-width, 0px))`,
             }}
@@ -242,9 +245,7 @@ export const RequestDetailRows = memo(function RequestDetailRows({
                 <div className="sm:grid sm:grid-cols-[var(--row-actions-width)_minmax(0,1fr)] sm:items-start">
                   <div className="sticky left-0 z-10 mb-1 w-fit rounded-md bg-card text-xs font-semibold sm:mb-0 sm:self-center">
                     <div className="flex items-center gap-1.5">
-                      <span className="whitespace-nowrap">
-                        {t("request-create", "Dòng")} {index + 1}
-                      </span>
+                      <span className="whitespace-nowrap">{index + 1}</span>
                       <div className="flex items-center gap-1">
                         <Button
                           type="button"

@@ -228,13 +228,13 @@ export function TicketTemplate({
               className="max-w-full overflow-x-auto"
             >
               <table className="w-full text-sm leading-4">
-                <thead className="bg-muted/40">
+                <thead className="bg-muted text-foreground">
                   <tr>
                     <th className="min-w-12 px-2 py-1 text-left">#</th>
                     {selected.map((field) => (
                       <th
                         key={field.fieldKey}
-                        className="min-w-60 px-2 py-1 text-left font-medium"
+                        className="min-w-60 px-2 py-1 text-left font-semibold"
                       >
                         <div className="flex items-center gap-1">
                           <Tooltip>

@@ -145,19 +145,28 @@ export async function listPage(h: Harness, item: (typeof menu)[number]) {
         };
       },
     );
-    const drawer = p.getByRole("button", { name: "Lọc nâng cao", exact: true });
-    if (await drawer.isVisible())
+    if (!item.route.includes("/settings/"))
       await h.run(
         item.module,
         item.route,
-        "Advanced-filter drawer cancel, Escape and focus return",
+        "Advanced filters are visible below the quick status buttons",
         async () => {
-          await drawer.click();
-          const dialog = p.getByRole("dialog");
-          await expect(dialog).toBeVisible();
-          await p.keyboard.press("Escape");
-          await expect(dialog).toHaveCount(0);
-          await expect(drawer).toBeFocused();
+          const filters = p.getByRole("form", { name: "Lọc nâng cao" });
+          await expect(filters).toHaveCount(0);
+          await p
+            .getByRole("button", { name: "Lọc nâng cao", exact: true })
+            .click();
+          await expect(filters).toBeVisible();
+          await expect(
+            filters.getByRole("button", { name: "Áp dụng bộ lọc" }),
+          ).toHaveCount(0);
+          await expect(
+            filters.getByRole("button", { name: "Xóa bộ lọc nâng cao" }),
+          ).toHaveCount(0);
+          await expect(p.getByRole("dialog")).toHaveCount(0);
+          await p
+            .getByRole("button", { name: "Lọc nâng cao", exact: true })
+            .click();
         },
       );
     h.note(

@@ -1,15 +1,18 @@
 import { t, translateMessage, useLocale } from "@/i18n";
 import { ErrorToast } from "@/components/error-toast";
+import { useId, useState } from "react";
+import { Filter } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { getStorageItem, setStorageItem } from "@/lib/storage";
+import { useLocation, useSearchParams } from "react-router-dom";
 import {
   DataSearch,
-  DataFiltersDrawer,
   DataResults,
   getFilterValues,
   countActiveFilters,
   updateListSearchParams,
 } from "@/components/data-management";
+import { DataFiltersForm } from "@/components/data-management/data-filters-form";
 import { Button } from "@/components/ui/button";
 import { useAuthContext } from "@/features/auth/hooks/use-auth-context";
 import {
@@ -33,6 +36,17 @@ export function RequestList({
 }: Readonly<{ scope?: RequestListScope }>) {
   useLocale();
   const { userId } = useAuthContext();
+  const { pathname } = useLocation();
+  const storageKey = `ticket-advanced-filters:${pathname}`;
+  const [preference, setPreference] = useState(() => ({
+    key: storageKey,
+    open: getStorageItem<boolean>(storageKey) === true,
+  }));
+  const advancedOpen =
+    preference.key === storageKey
+      ? preference.open
+      : getStorageItem<boolean>(storageKey) === true;
+  const advancedId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
   const params = parseRequestListParams(searchParams, scope);
   const config = requestListConfig[scope];
@@ -106,7 +120,6 @@ export function RequestList({
       ]),
     );
   };
-  const clearAdvanced = () => update({}, filterNames);
   const statusOptions = getRequestStatusOptions(
     statuses.data ?? [],
     selectedStatus,
@@ -114,54 +127,38 @@ export function RequestList({
   );
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1">
-      <div className="contents sm:block sm:shrink-0 sm:space-y-1">
-        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 [&>section]:min-h-48">
+      <div className="min-w-0 shrink-0 space-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
           <DataSearch
-            mobileFilters={{
-              fields: [
-                {
-                  name: "searchAll",
-                  label: t("request-list", "Tìm kiếm yêu cầu"),
-                  placeholder: t("request-list", "Nhập từ khóa..."),
-                },
-                ...filterFields,
-              ],
-              initialValues: {
-                ...advancedFilters,
-                searchAll: params.searchAll ?? "",
-              },
-              activeCount:
-                countActiveFilters(filterFields, params) +
-                Number(Boolean(params.searchAll)),
-              onApply: (filters) => update(filters),
-              onClear: () =>
-                update({}, ["searchAll", "typeView", ...filterNames]),
-            }}
+            inlineOnMobile
+            iconOnlyOnMobile
             label={t("request-list", "Tìm kiếm yêu cầu")}
             resetKey={JSON.stringify(params)}
             initialValue={params.searchAll ?? ""}
-            actions={
-              <DataFiltersDrawer
-                fields={filterFields}
-                description={t(
-                  "request-list",
-                  "Lọc yêu cầu theo các thông tin bên dưới.",
-                )}
-                initialValues={advancedFilters}
-                onApply={(filters) => update(filters)}
-                onClear={clearAdvanced}
-              />
-            }
             onSearch={(value) =>
               update({ searchAll: value }, searchFilterNames)
             }
           />
+          <Button
+            type="button"
+            variant="outline"
+            aria-expanded={advancedOpen}
+            aria-controls={advancedId}
+            onClick={() => {
+              const open = !advancedOpen;
+              setStorageItem(storageKey, open);
+              setPreference({ key: storageKey, open });
+            }}
+          >
+            <Filter aria-hidden="true" />
+            {t("common", "Lọc nâng cao")}
+          </Button>
           {hasFilters && (
             <Button
               type="button"
               variant="ghost"
-              className="hidden sm:inline-flex sm:w-auto"
+              className="shrink-0"
               onClick={() =>
                 update({}, ["searchAll", statusKey, "typeView", ...filterNames])
               }
@@ -197,6 +194,19 @@ export function RequestList({
               </Button>
             );
           })}
+        </div>
+        <div id={advancedId} hidden={!advancedOpen}>
+          {advancedOpen && (
+            <DataFiltersForm
+              inline
+              fields={filterFields}
+              initialValues={advancedFilters}
+              onApply={(filters) => {
+                if (JSON.stringify(filters) !== JSON.stringify(advancedFilters))
+                  update(filters);
+              }}
+            />
+          )}
         </div>
         {statuses.isError && (
           <ErrorToast

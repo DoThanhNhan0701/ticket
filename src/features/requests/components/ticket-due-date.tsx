@@ -106,13 +106,13 @@ export function TicketDueDate({
       </form>
     );
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
+    <div className="flex min-w-0 items-center gap-2">
+      <div className="grid min-w-0 flex-1 grid-cols-[min(42%,9rem)_minmax(0,1fr)] items-start gap-2">
+        <p className="flex min-w-0 items-start gap-1.5 rounded-md bg-muted px-1.5 py-0.5 text-xs leading-4 font-semibold text-foreground wrap-anywhere">
+          <CalendarDays className="mt-px size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           {t("request-detail", "Ngày mong muốn")}
         </p>
-        <div className="flex min-h-5 min-w-0 items-center text-sm font-medium">
+        <div className="flex min-h-7 min-w-0 items-center rounded-md border border-input bg-card px-2 py-1 text-sm leading-4">
           <span
             aria-label={t("request-detail", "Ngày mong muốn")}
             className="min-w-0 flex-1 wrap-anywhere"
@@ -129,7 +129,7 @@ export function TicketDueDate({
           aria-label={t("request-detail", "Đổi ngày mong muốn")}
           title={t("request-detail", "Đổi ngày mong muốn")}
           disabled={mutation.isPending}
-          className="size-9 text-muted-foreground"
+          className="size-7 shrink-0 text-muted-foreground"
           onClick={() => {
             form.reset({ duedate: ticket.duedate });
             mutation.reset();

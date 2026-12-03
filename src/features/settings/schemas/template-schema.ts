@@ -86,7 +86,16 @@ export function normalizeTemplate(groups: readonly TemplateGroup[]) {
   }));
 }
 
-export function prepareTemplate(groups: readonly TemplateGroup[]) {
+export function parseTemplateColumnWidth(width: TemplateField["widthcol"]) {
+  if (!/^\d+$/.test(String(width))) return undefined;
+  const pixels = Number(width);
+  return Number.isSafeInteger(pixels) && pixels > 0 ? pixels : undefined;
+}
+
+export function prepareTemplate(
+  groups: readonly TemplateGroup[],
+  { validateColumnWidths = true } = {},
+) {
   if (!groups.length)
     throw new Error("Vui lòng thêm ít nhất một phần biểu mẫu.");
   const groupNames = new Set<string>();
@@ -113,8 +122,9 @@ export function prepareTemplate(groups: readonly TemplateGroup[]) {
         throw new Error("Tên trường phải có nội dung và không trùng nhau.");
       fieldNames.add(name.toLowerCase());
       if (
+        validateColumnWidths &&
         field.widthcol !== undefined &&
-        (!/^\d+$/.test(String(field.widthcol)) || Number(field.widthcol) <= 0)
+        parseTemplateColumnWidth(field.widthcol) === undefined
       )
         throw new Error("Độ rộng cột phải là số nguyên dương.");
     }

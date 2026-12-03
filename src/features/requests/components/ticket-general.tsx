@@ -87,14 +87,14 @@ function ReadField({
 }: Readonly<{ label: string; value: ReactNode; icon: LucideIcon }>) {
   useLocale();
   return (
-    <div className="min-w-0 space-y-0.5">
-      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+    <div className="grid min-w-0 grid-cols-[min(42%,9rem)_minmax(0,1fr)] items-start gap-2">
+      <dt className="flex min-w-0 items-start gap-1.5 rounded-md bg-muted px-1.5 py-0.5 text-xs leading-4 font-semibold text-foreground wrap-anywhere">
+        <Icon className="mt-px size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         {label}
       </dt>
       <dd
         aria-label={label}
-        className="min-h-4 text-sm leading-4 font-medium whitespace-pre-wrap wrap-anywhere"
+        className="min-h-7 min-w-0 rounded-md border border-input bg-card px-2 py-1 text-sm leading-4 whitespace-pre-wrap wrap-anywhere"
       >
         {value}
       </dd>
@@ -125,7 +125,7 @@ export function TicketGeneral({
         description={t("request-detail", "Thông tin cơ bản và đơn vị sử dụng")}
         icon={FileText}
       >
-        <dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 sm:[&>div:nth-child(even)]:border-l sm:[&>div:nth-child(even)]:border-border sm:[&>div:nth-child(even)]:pl-4">
+        <dl className="divide-y divide-border [&>div]:py-1">
           <ReadField
             label={t("request-detail", "Loại yêu cầu")}
             icon={FileType}
@@ -194,7 +194,7 @@ export function TicketGeneral({
         )}
         icon={UserRound}
       >
-        <dl className="space-y-1.5 [&>div+div]:border-t [&>div+div]:border-border [&>div+div]:pt-1.5">
+        <dl className="divide-y divide-border [&>div]:py-1">
           <ReadField
             label={t("request-detail", "Người phê duyệt")}
             icon={UserCheck}

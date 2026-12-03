@@ -13,6 +13,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { DataFiltersDrawer } from "./data-filters-drawer";
 import type { DataFilterField, DataFilterValues } from "./types";
@@ -33,6 +34,7 @@ interface DataSearchProps {
   readonly actions?: ReactNode;
   readonly className?: string;
   readonly iconOnlyOnMobile?: boolean;
+  readonly inlineOnMobile?: boolean;
   readonly onSearch: (value: string, filterValue: string) => void;
   readonly mobileFilters?: {
     fields: readonly DataFilterField[];
@@ -55,6 +57,10 @@ function DataSearchForm({
   const [value, setValue] = useState(initialValue);
   const [filterValue, setFilterValue] = useState(filter?.initialValue ?? "");
   const filterId = useId();
+  const markSearched = useDebouncedSearch(
+    JSON.stringify([value.trim(), filterValue]),
+    () => onSearch(value.trim(), filterValue),
+  );
   return (
     <form
       role="search"
@@ -65,6 +71,7 @@ function DataSearchForm({
       )}
       onSubmit={(event) => {
         event.preventDefault();
+        markSearched();
         onSearch(value.trim(), filterValue);
       }}
     >
@@ -131,13 +138,14 @@ function DataSearchForm({
 
 export function DataSearch({
   resetKey,
+  inlineOnMobile = false,
   actions,
   className,
   ...props
 }: Readonly<DataSearchProps>) {
   useLocale();
   const mobile = useIsMobile();
-  if (mobile)
+  if (mobile && !inlineOnMobile)
     return (
       <MobileDataSearch {...props} actions={actions} className={className} />
     );

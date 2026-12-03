@@ -53,11 +53,11 @@ function type(input: HTMLElement, value: string) {
 function advance(ms: number) {
   act(() => vi.advanceTimersByTime(ms));
 }
-it("updates the input immediately but filters only after 300ms without requiring Enter", async () => {
+it("updates the input immediately but filters only after 700ms without requiring Enter", async () => {
   const input = await openSelect();
   type(input, " THIET BI ");
   expect((input as HTMLInputElement).value).toBe(" THIET BI ");
-  advance(299);
+  advance(699);
   expect(screen.getAllByRole("option")).toHaveLength(3);
   advance(1);
   expect(screen.getAllByRole("option")).toHaveLength(1);
@@ -87,12 +87,12 @@ it("shows a disabled option but prevents selecting it", () => {
   fireEvent.click(disabled);
   expect(onValueChange).not.toHaveBeenCalled();
 });
-it("cancels earlier searches and applies the latest text after another 300ms", async () => {
+it("cancels earlier searches and applies the latest text after another 700ms", async () => {
   const input = await openSelect();
   type(input, "phan");
   advance(200);
   type(input, "thiet");
-  advance(299);
+  advance(699);
   expect(screen.getAllByRole("option")).toHaveLength(3);
   advance(1);
   expect(screen.getAllByRole("option")).toHaveLength(1);
@@ -103,10 +103,10 @@ it("cancels earlier searches and applies the latest text after another 300ms", a
 it("debounces clearing the query and shows the full list again", async () => {
   const input = await openSelect();
   type(input, "phan mem");
-  advance(300);
+  advance(700);
   expect(screen.getAllByRole("option")).toHaveLength(1);
   type(input, "");
-  advance(299);
+  advance(699);
   expect(screen.getAllByRole("option")).toHaveLength(1);
   advance(1);
   expect(screen.getAllByRole("option")).toHaveLength(3);
@@ -114,7 +114,7 @@ it("debounces clearing the query and shows the full list again", async () => {
 it("resets results immediately when reopening and never reuses a pending search from the previous session", async () => {
   let input = await openSelect();
   type(input, "phan");
-  advance(300);
+  advance(700);
   expect(screen.getAllByRole("option")).toHaveLength(1);
   type(input, "no match");
   advance(50);
@@ -125,7 +125,7 @@ it("resets results immediately when reopening and never reuses a pending search 
   expect((input as HTMLInputElement).value).toBe("");
   expect(screen.getAllByRole("option")).toHaveLength(3);
   type(input, "thiet");
-  advance(299);
+  advance(699);
   expect(screen.getAllByRole("option")).toHaveLength(3);
   advance(1);
   expect(screen.getAllByRole("option")).toHaveLength(1);
@@ -135,18 +135,18 @@ it("filters during Vietnamese IME composition without waiting for a space or com
   const input = await openSelect();
   fireEvent.compositionStart(input);
   type(input, "Thiế");
-  advance(299);
+  advance(699);
   expect(screen.getAllByRole("option")).toHaveLength(3);
   advance(1);
   expect(screen.getAllByRole("option")).toHaveLength(1);
   expect(screen.getByRole("option", { name: "Thiết bị" })).toBeTruthy();
   type(input, "Phần");
-  advance(300);
+  advance(700);
   expect(screen.getByRole("option", { name: "Phần mềm" })).toBeTruthy();
   expect(screen.queryByRole("option", { name: "Thiết bị" })).toBeNull();
   expect((input as HTMLInputElement).value).toBe("Phần");
   fireEvent.compositionEnd(input);
-  advance(300);
+  advance(700);
   expect(screen.getAllByRole("option")).toHaveLength(1);
   fireEvent.click(screen.getByRole("option", { name: "Phần mềm" }));
   expect(
@@ -161,7 +161,7 @@ it.each(["dang ky", "ĐĂNG KÝ", "đăng ký", "  DANG KY  "])(
       { value: "19", label: "Đăng ký làm việc từ xa" },
     ]);
     type(input, query);
-    advance(300);
+    advance(700);
     expect(screen.getAllByRole("option")).toHaveLength(1);
     expect(
       screen.getByRole("option", { name: "Đăng ký làm việc từ xa" }),

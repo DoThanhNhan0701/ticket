@@ -7,6 +7,8 @@ import type {
 } from "../schemas/create-request-schema";
 import {
   createDraft,
+  defaultRequestDueDate,
+  hasRequestDraftContent,
   draftFileMatches,
   readDraftFiles,
   readRequestDraft,
@@ -27,6 +29,7 @@ export function useRequestCreateDraftKey(userId: number | null) {
 export function useRequestCreateDraft({
   key,
   enabled,
+  defaultCompany,
   saved,
   form,
   files,
@@ -36,6 +39,7 @@ export function useRequestCreateDraft({
 }: Readonly<{
   key?: string;
   enabled: boolean;
+  defaultCompany: string;
   saved?: ReturnType<typeof readRequestDraft>;
   form: UseFormReturn<CreateRequestValues>;
   files: File[];
@@ -44,6 +48,10 @@ export function useRequestCreateDraft({
   pendingFiles: { current: File[] };
 }>) {
   const [restored, setRestored] = useState(Boolean(saved));
+  const restoredDueDate =
+    saved?.defaultDueDate ??
+    defaultRequestDueDate(saved ? new Date(saved.savedAt) : undefined);
+  const defaultDueDate = useRef(restoredDueDate);
   const [loading, setLoading] = useState(Boolean(saved?.files.length));
   const [missing, setMissing] = useState<DraftFile[]>([]);
   const [storageError, setStorageError] = useState(false);
@@ -62,6 +70,7 @@ export function useRequestCreateDraft({
       fileKey.current,
       createdRef.current,
     );
+    draft.defaultDueDate = defaultDueDate.current;
     // Preserve metadata until missing files have been reselected.
     draft.files.push(
       ...missing.filter(
@@ -71,8 +80,23 @@ export function useRequestCreateDraft({
           ) && !draft.files.some((other) => draftFileMatches(file, other)),
       ),
     );
+    if (
+      !hasRequestDraftContent(draft, defaultDueDate.current, defaultCompany)
+    ) {
+      removeRequestDraft(key);
+      return;
+    }
     if (key && !writeRequestDraft(key, draft)) setStorageError(true);
-  }, [form, loading, missing, key, enabled, createdRef, pendingFiles]);
+  }, [
+    form,
+    loading,
+    missing,
+    key,
+    enabled,
+    createdRef,
+    pendingFiles,
+    defaultCompany,
+  ]);
   useEffect(() => {
     if (!saved?.files.length) return;
     let mounted = true;
@@ -123,11 +147,17 @@ export function useRequestCreateDraft({
   };
   const restart = () => {
     clear();
+    defaultDueDate.current = defaultRequestDueDate();
     setMissing([]);
     active.current = true;
   };
   return {
-    restored,
+    restored: Boolean(
+      enabled &&
+      restored &&
+      saved &&
+      hasRequestDraftContent(saved, restoredDueDate, defaultCompany),
+    ),
     discardMissing: (file: DraftFile) =>
       setMissing((previous) =>
         previous.filter((other) => !draftFileMatches(file, other)),
