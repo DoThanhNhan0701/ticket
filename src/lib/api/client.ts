@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth-session";
 import { getCookie } from "@/lib/cookies";
 import { queryClient } from "@/lib/query-client";
+import { getHomepageTicketUrl } from "@/lib/ticket-links";
 import { ApiError } from "./api-error";
 import { getApiBaseUrl } from "./api-base-url";
 import {
@@ -31,6 +32,7 @@ export interface RequestOptions {
   body?: unknown;
   signal?: AbortSignal;
   responseType?: "json" | "blob" | "file";
+  redirectOnAccessDenied?: boolean;
 }
 
 function sessionChangedError(): ApiError {
@@ -41,6 +43,11 @@ function clearAuthAndRedirect(expectedVersion: number): void {
   if (getAuthSessionVersion() !== expectedVersion) return;
   clearAuthSession();
   queryClient.clear();
+  const ticketUrl = getHomepageTicketUrl(window.location);
+  if (ticketUrl) {
+    window.location.replace(ticketUrl.href);
+    return;
+  }
   window.dispatchEvent(new Event(AUTH_ACCESS_DENIED_EVENT));
   if (
     window.location.pathname !== LOGIN_PATH &&
@@ -85,6 +92,7 @@ function assertAccessAllowed(
   response: Response,
   data: unknown,
   version: number,
+  redirectOnAccessDenied = true,
 ): void {
   if (getAuthSessionVersion() !== version) return;
   const legacyDenied =
@@ -93,7 +101,8 @@ function assertAccessAllowed(
     "message" in data &&
     data.message === "You do not have access";
   if (response.status !== 403 && !legacyDenied) return;
-  window.dispatchEvent(new Event(AUTH_ACCESS_DENIED_EVENT));
+  if (redirectOnAccessDenied)
+    window.dispatchEvent(new Event(AUTH_ACCESS_DENIED_EVENT));
   throw new ApiError(
     legacyDenied
       ? "Bạn không có quyền thực hiện thao tác này."
@@ -105,6 +114,7 @@ function assertAccessAllowed(
 async function readResponse(
   response: Response,
   responseType: RequestOptions["responseType"] = "json",
+  allowEmptyJson = false,
 ): Promise<unknown> {
   if (response.status === 204) return null;
   // File endpoints can serve JSON attachments without exposing download headers
@@ -112,7 +122,8 @@ async function readResponse(
   if (response.ok && responseType === "file") return response.blob();
   if (response.headers.get("content-type")?.includes("application/json")) {
     try {
-      return await response.json();
+      const body = await response.text();
+      return allowEmptyJson && !body ? null : JSON.parse(body);
     } catch (error) {
       // Empty/malformed error bodies must still reach HTTP status handling.
       if (!response.ok) return null;
@@ -152,7 +163,7 @@ function refreshAccessToken(version: number): Promise<string> {
         body: JSON.stringify(body),
       },
     );
-    const data = await readResponse(response);
+    const data = await readResponse(response, "json", true);
     if (
       getAuthSessionVersion() !== version ||
       getCookie(COOKIE_REFRESH_KEY) !== refresh
@@ -160,6 +171,11 @@ function refreshAccessToken(version: number): Promise<string> {
       throw sessionChangedError();
     }
 
+    // The legacy refresh endpoint returns an empty 200 for a rejected token.
+    if (response.status === 200 && data === null) {
+      clearAuthAndRedirect(version);
+      throw new ApiError("Session expired. Please sign in again.", 401);
+    }
     if (!response.ok) {
       if (
         response.status === 401 ||
@@ -265,7 +281,13 @@ async function request<T>(
     // Do not expose an old account's response after logout or another login.
     throw sessionChangedError();
   }
-  if (!isPublic) assertAccessAllowed(response, data, version);
+  if (!isPublic)
+    assertAccessAllowed(
+      response,
+      data,
+      version,
+      options.redirectOnAccessDenied,
+    );
   assertResponseOk(response, data);
   return data as T;
 }

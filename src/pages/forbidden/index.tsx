@@ -1,6 +1,6 @@
 import { t, useLocale } from "@/i18n";
 import { ShieldX, LogIn } from "lucide-react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,9 +9,13 @@ import {
   canAccessPage,
 } from "@/app/navigation";
 import { useAuthContext } from "@/features/auth/hooks/use-auth-context";
+import { validTicketId } from "@/lib/ticket-links";
 
 export function ForbiddenPage() {
   useLocale();
+  const { state } = useLocation();
+  const id = state?.ticketID;
+  const ticketID = typeof id === "string" && validTicketId(id) ? id : null;
   const { logout, token, userPermission, accessDenied, isInitializing } =
     useAuthContext();
   const destination = workspacePages.find(
@@ -20,6 +24,7 @@ export function ForbiddenPage() {
   );
   if (
     !isInitializing &&
+    !ticketID &&
     !accessDenied &&
     token &&
     userPermission &&
@@ -37,13 +42,22 @@ export function ForbiddenPage() {
         </div>
         <div className="space-y-3">
           <h1 className="text-xl font-semibold">
-            {t("forbidden", "Bạn chưa có quyền truy cập")}
+            {ticketID
+              ? t("request-detail", "Bạn chưa có quyền xem yêu cầu #{0}.", [
+                  ticketID,
+                ])
+              : t("forbidden", "Bạn chưa có quyền truy cập")}
           </h1>
           <p className="text-sm leading-6 text-muted-foreground">
-            {t(
-              "forbidden",
-              "Phiên đăng nhập không phù hợp với môi trường hiện tại hoặc tài khoản chưa được cấp quyền. Vui lòng đăng nhập lại hoặc liên hệ quản trị viên.",
-            )}
+            {ticketID
+              ? t(
+                  "forbidden",
+                  "Vui lòng liên hệ quản trị viên để được cấp quyền.",
+                )
+              : t(
+                  "forbidden",
+                  "Phiên đăng nhập không phù hợp với môi trường hiện tại hoặc tài khoản chưa được cấp quyền. Vui lòng đăng nhập lại hoặc liên hệ quản trị viên.",
+                )}
           </p>
         </div>
         <Button

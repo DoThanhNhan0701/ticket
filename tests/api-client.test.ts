@@ -112,6 +112,59 @@ describe("session recovery", () => {
     },
   );
 
+  it("keeps the Ticket session on request-level access denial", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ message: "You do not have access" }),
+    );
+    await expect(
+      getRequest("/tickets/16517", { redirectOnAccessDenied: false }),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(window.dispatchEvent).not.toHaveBeenCalled();
+    expect(clearAuthSession).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["/tickets/16517", "?tab=history", "", true],
+    [
+      "/requests/16517",
+      "?tab=history&__ticket_sso=return",
+      "&__ticket_sso=retry",
+      false,
+    ],
+  ])(
+    "preserves %s when Ticket authentication expires",
+    async (pathname, search, suffix, hasRefresh) => {
+      vi.stubEnv("VITE_HOMEPAGE_URL", "https://homepage.rainscales.com.vn/");
+      const replace = vi.fn();
+      Object.assign(window.location, {
+        pathname,
+        search,
+        hash: "#details",
+        replace,
+      });
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({ code: "token_not_valid" }, 401),
+      );
+      if (hasRefresh) {
+        storedCookies.set(COOKIE_REFRESH_KEY, "expired-refresh");
+        fetchMock.mockResolvedValueOnce(
+          new Response("", { headers: { "Content-Type": "application/json" } }),
+        );
+      }
+      try {
+        await expect(getRequest("/list_permission/")).rejects.toMatchObject({
+          status: 401,
+        });
+        expect(replace).toHaveBeenCalledWith(
+          `https://homepage.rainscales.com.vn/open-ticket/16517?tab=history${suffix}#details`,
+        );
+        expect(window.dispatchEvent).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
   it.each([undefined, "rotated-refresh"])(
     "refreshes an expired token and retries a POST while preserving its body and signal (%s)",
     async (rotated) => {

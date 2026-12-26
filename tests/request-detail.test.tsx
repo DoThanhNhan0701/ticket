@@ -678,7 +678,6 @@ it("displays replies and posts a trimmed comment without duplicate blank submiss
 });
 it.each([
   [404, "Không tìm thấy yêu cầu."],
-  [403, "Bạn không có quyền xem yêu cầu này."],
   [500, "Server unavailable"],
 ])("handles HTTP %s", async (status, message) => {
   failure = Number(status);
@@ -699,7 +698,9 @@ it("hides cached ticket controls when access is revoked and can retry loading", 
   await ready();
   failure = 403;
   fireEvent.click(screen.getByRole("button", { name: "Tải lại yêu cầu" }));
-  await expectErrorToast("Bạn không có quyền xem yêu cầu này.");
+  expect(
+    await screen.findByText("Bạn chưa có quyền xem yêu cầu #42."),
+  ).toBeTruthy();
   expect(screen.queryByRole("tab")).toBeNull();
   failure = 0;
   fireEvent.click(screen.getByRole("button", { name: "Tải lại yêu cầu" }));

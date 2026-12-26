@@ -299,8 +299,10 @@ it("finds a birth year quickly without changing the birthday until a day is chos
   fireEvent.click(screen.getByRole("button", { name: "Chọn năm" }));
   const search = await screen.findByRole("searchbox", { name: "Tìm năm" });
   fireEvent.change(search, { target: { value: "1995" } });
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "1994" })).toBeNull(),
+  );
   expect(screen.getByRole("button", { name: "1995" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "1994" })).toBeNull();
   fireEvent.keyDown(search, { key: "Enter", code: "Enter" });
   await waitFor(() =>
     expect(screen.queryByRole("searchbox", { name: "Tìm năm" })).toBeNull(),
@@ -320,9 +322,10 @@ it("limits the searchable years to the calendar bounds and resets search when re
   const search = await screen.findByRole("searchbox", { name: "Tìm năm" });
   for (const year of ["1899", String(new Date().getFullYear() + 1)]) {
     fireEvent.change(search, { target: { value: year } });
-    expect(screen.getByText("Không tìm thấy năm phù hợp.")).toBeTruthy();
+    expect(await screen.findByText("Không tìm thấy năm phù hợp.")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "1900" } });
+    await screen.findByRole("button", { name: "1900" });
   }
-  fireEvent.change(search, { target: { value: "1900" } });
   fireEvent.click(screen.getByRole("button", { name: "1900" }));
   expect(
     await screen.findByRole("button", { name: /ngày 20 tháng 10 năm 1900/ }),

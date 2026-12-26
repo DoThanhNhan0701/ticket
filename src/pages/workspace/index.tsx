@@ -3,7 +3,13 @@ import { t, useLocale } from "@/i18n";
 import { interviewCalendarBackLink } from "@/features/recruitment/utils/interview-navigation";
 import { APP_ROUTES } from "@/constants/routes";
 import { MobilePageActionProvider } from "@/components/layout/mobile-page-action";
-import { Link, Navigate, useSearchParams, useNavigate } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useSearchParams,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import { LegacyPageRedirect } from "@/app/legacy-page-redirect";
 import {
   canAccessPage,
@@ -14,6 +20,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { HOME_PATH } from "@/constants/auth";
+import { getTicketId } from "@/lib/ticket-links";
 import { useAuthContext } from "@/features/auth/hooks/use-auth-context";
 import { RequestList } from "@/features/requests/components/request-list";
 import { requestListScopesByPath } from "@/features/requests/utils/request-list-config";
@@ -72,12 +79,20 @@ export function WorkspacePage({
   const { permissions, userId } = useAuthContext();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const backActionsByPath: Partial<Record<string, () => void>> = {
     [APP_ROUTES.recruitment.interviewDetail]: () =>
       navigate(interviewCalendarBackLink(params)),
   };
   const allowed = canAccessPage(page, permissions);
-  if (!allowed) return <Navigate to={APP_ROUTES.forbidden} replace />;
+  if (!allowed)
+    return (
+      <Navigate
+        to={APP_ROUTES.forbidden}
+        state={{ ticketID: getTicketId(pathname) }}
+        replace
+      />
+    );
   if (page.path === APP_ROUTES.requests.detail && allowed)
     return <RequestDetail key={userId} />;
   const Icon = page.icon;
@@ -136,9 +151,7 @@ export function WorkspacePage({
 
   return (
     <MobilePageActionProvider>
-      <div
-        className="flex min-h-0 min-w-0 w-full flex-1 flex-col gap-3 data-[compact=true]:gap-1"
-      >
+      <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col gap-3 data-[compact=true]:gap-1">
         <PageHeader
           title={t("layout", page.label)}
           description={t("layout", page.description)}

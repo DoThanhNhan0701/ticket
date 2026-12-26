@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import { getRequest, postRequest } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/api-error";
+import { validTicketId } from "@/lib/ticket-links";
 import { format } from "date-fns";
 import { parseRequestDate } from "../utils/request-detail-data";
 import { assertTicketSaved } from "./ticket-response";
@@ -9,21 +9,14 @@ import {
   ticketHistorySchema,
 } from "../schemas/request-detail-schema";
 
-export function validTicketId(id: string) {
-  return /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id));
-}
+export { validTicketId };
+
 export async function getRequestDetail(id: string, signal?: AbortSignal) {
   if (!validTicketId(id)) throw new Error("Mã yêu cầu không hợp lệ.");
   const response = await getRequest<unknown>(API_ENDPOINTS.tickets.detail(id), {
     signal,
+    redirectOnAccessDenied: false,
   });
-  if (
-    response &&
-    typeof response === "object" &&
-    "message" in response &&
-    response.message === "You do not have access"
-  )
-    throw new ApiError("Bạn không có quyền xem yêu cầu này.", 403);
   const parsed = requestDetailSchema.safeParse(response);
   if (!parsed.success)
     throw new Error("Dữ liệu chi tiết yêu cầu không hợp lệ. Vui lòng tải lại.");

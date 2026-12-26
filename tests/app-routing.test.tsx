@@ -25,6 +25,7 @@ import {
   type GuideDocument,
 } from "@/features/help/api/user-guide-api";
 import App from "@/app/app";
+import { APP_ROUTES } from "@/constants/routes";
 import { PendingAttachmentsProvider } from "@/features/requests/providers/pending-attachments-provider";
 let router: ReturnType<typeof createMemoryRouter> | undefined;
 import { requestDetailFixture } from "./fixtures/request-detail";
@@ -474,7 +475,6 @@ it.each([
   "/change-password",
   "/reports",
   "/settings/users",
-  "/tickets/42",
   "/chopheduyet",
   "/unknown-page",
 ])("protects %s when signed out", async (path) => {
@@ -489,6 +489,17 @@ it.each([
   expect(
     screen.queryByRole("heading", { name: "Danh sách yêu cầu" }),
   ).toBeNull();
+});
+
+it("carries the requested ticket and URL state to Homepage when signed out", async () => {
+  auth.token = null;
+  auth.permissions = null;
+  renderApp("/tickets/42?tab=history#details");
+  await waitFor(() =>
+    expect(replaceLocationMock).toHaveBeenCalledExactlyOnceWith(
+      "https://homepage.aiminds.io.vn/open-ticket/42?tab=history#details",
+    ),
+  );
 });
 
 it.each([
@@ -787,7 +798,9 @@ it("blocks ticket detail before rendering its data without can_view", async () =
   vi.mocked(getRequestDetail).mockClear();
   renderApp("/requests/42");
   expect(
-    await screen.findByRole("heading", { name: "Bạn chưa có quyền truy cập" }),
+    await screen.findByRole("heading", {
+      name: "Bạn chưa có quyền xem yêu cầu #42.",
+    }),
   ).toBeTruthy();
   expect(screen.queryByText("RS-0042")).toBeNull();
   expect(getRequestDetail).not.toHaveBeenCalled();
@@ -1020,7 +1033,12 @@ it.each(
     renderApp(
       path.replace(":ticketID", "42").replace(":codeInterview", "TEST-42"),
     );
-    await screen.findByRole("heading", { name: "Bạn chưa có quyền truy cập" });
+    const message =
+      path === APP_ROUTES.requests.detail ||
+      path === APP_ROUTES.legacy.ticketDetail
+        ? "Bạn chưa có quyền xem yêu cầu #42."
+        : "Bạn chưa có quyền truy cập";
+    await screen.findByRole("heading", { name: message });
     expect(client.getQueryCache().getAll()).toHaveLength(0);
     expect(
       screen.queryByRole("complementary", { name: "Thanh điều hướng Ticket" }),

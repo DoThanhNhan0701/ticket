@@ -1,7 +1,8 @@
 import { useLocale } from "@/i18n";
 import { Suspense, useRef } from "react";
-import { Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuthContext } from "@/features/auth/hooks/use-auth-context";
+import { getTicketId, TICKET_SSO_PARAM } from "@/lib/ticket-links";
 import { HomepageRedirect } from "../homepage-redirect";
 import { AppSidebar, MobileSidebar } from "./app-sidebar";
 import { useSidebarPreferences } from "./use-sidebar-preferences";
@@ -21,8 +22,22 @@ export function PrivateLayout() {
     toggleGroup,
   } = useSidebarPreferences();
   const desktopToggleRef = useRef<HTMLButtonElement>(null);
+  const { pathname, search, hash } = useLocation();
   const { token, isInitializing } = useAuthContext();
   if (!isInitializing && !token) return <HomepageRedirect />;
+  if (!isInitializing && getTicketId(pathname)) {
+    const params = new URLSearchParams(search);
+    if (params.get(TICKET_SSO_PARAM) === "return") {
+      params.delete(TICKET_SSO_PARAM);
+      const remaining = params.toString();
+      return (
+        <Navigate
+          to={{ pathname, search: remaining ? `?${remaining}` : "", hash }}
+          replace
+        />
+      );
+    }
+  }
 
   return (
     <WorkspaceFrame

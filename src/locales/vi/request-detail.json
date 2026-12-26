@@ -115,5 +115,6 @@
   "Tệp Excel không có dữ liệu.": "Tệp Excel không có dữ liệu.",
   "STT trong tệp Excel bị trùng.": "STT trong tệp Excel bị trùng.",
   "Tệp Excel không khớp biểu mẫu đã chọn.": "Tệp Excel không khớp biểu mẫu đã chọn.",
-  "{0} người xử lý": "{0} người xử lý"
+  "{0} người xử lý": "{0} người xử lý",
+  "Bạn chưa có quyền xem yêu cầu #{0}.": "Bạn chưa có quyền xem yêu cầu #{0}."
 }

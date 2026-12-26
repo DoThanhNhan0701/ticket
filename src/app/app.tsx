@@ -12,6 +12,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { PublicLayout } from "./layouts/public-layout";
 import { workspacePages, getDefaultWorkspacePath } from "./navigation";
 import { LegacyPageRedirect } from "./legacy-page-redirect";
+import { getTicketId } from "@/lib/ticket-links";
 
 const LoginPage = lazy(() =>
   import("@/pages/login").then((m) => ({ default: m.LoginPage })),
@@ -40,7 +41,13 @@ export default function App() {
     }
   }, [auth.token, auth.isInitializing, location.pathname]);
   if (auth.accessDenied && location.pathname !== APP_ROUTES.forbidden)
-    return <Navigate to={APP_ROUTES.forbidden} replace />;
+    return (
+      <Navigate
+        to={APP_ROUTES.forbidden}
+        state={{ ticketID: getTicketId(location.pathname) }}
+        replace
+      />
+    );
   const homeRedirect = (
     <>
       {!auth.isInitializing && (

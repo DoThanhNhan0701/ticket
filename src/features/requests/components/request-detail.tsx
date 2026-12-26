@@ -205,6 +205,29 @@ function DetailTabs({
     </>
   );
 }
+function RequestDetailFailure({
+  error,
+  ticketID,
+}: Readonly<{ error: Error; ticketID: string }>) {
+  if (error instanceof ApiError && error.status === 403)
+    return (
+      <ErrorAlert
+        message={t("request-detail", "Bạn chưa có quyền xem yêu cầu #{0}.", [
+          ticketID,
+        ])}
+      />
+    );
+  return (
+    <ErrorToast
+      message={
+        error instanceof ApiError && error.status === 404
+          ? t("request-detail", "Không tìm thấy yêu cầu.")
+          : error.message
+      }
+    />
+  );
+}
+
 export function RequestDetail() {
   useLocale();
   const { ticketID = "" } = useParams();
@@ -235,11 +258,6 @@ export function RequestDetail() {
     ]);
   };
   const error = query.error;
-  let message = error?.message;
-  if (error instanceof ApiError && error.status === 404)
-    message = t("request-detail", "Không tìm thấy yêu cầu.");
-  if (error instanceof ApiError && error.status === 403)
-    message = t("request-detail", "Bạn không có quyền xem yêu cầu này.");
   const canShowTicket =
     Boolean(query.data) &&
     !(error instanceof ApiError && [401, 403, 404].includes(error.status));
@@ -285,9 +303,7 @@ export function RequestDetail() {
         />
       )}
       {query.isError && (
-        <ErrorToast
-          message={message ?? t("request-detail", "Không tải được yêu cầu.")}
-        />
+        <RequestDetailFailure error={query.error} ticketID={ticketID} />
       )}
       {query.data && canShowTicket && (
         <DetailTabs key={ticketID} ticket={query.data} onSaved={refresh} />
