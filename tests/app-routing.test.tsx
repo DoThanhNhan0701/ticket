@@ -26,6 +26,7 @@ import {
 } from "@/features/help/api/user-guide-api";
 import App from "@/app/app";
 import { APP_ROUTES } from "@/constants/routes";
+import { ApiError } from "@/lib/api/api-error";
 import { PendingAttachmentsProvider } from "@/features/requests/providers/pending-attachments-provider";
 let router: ReturnType<typeof createMemoryRouter> | undefined;
 import { requestDetailFixture } from "./fixtures/request-detail";
@@ -768,7 +769,7 @@ it.each([false, true])(
 );
 
 it.each(workspacePages)(
-  "requires only the functional permission for $path",
+  "requires a functional permission for $path",
   (page) => {
     expect(typeof page.permission).toBe("string");
     expect(page.permission.startsWith("can_")).toBe(true);
@@ -786,14 +787,21 @@ it.each(workspacePages)(
     expect(canAccessPage(page, { [page.permission]: true })).toBe(true);
     const otherPermissions = Object.fromEntries(
       workspacePages
-        .filter((other) => other.permission !== page.permission)
+        .filter(
+          (other) =>
+            other.permission !== page.permission &&
+            !(
+              page.path === APP_ROUTES.requests.detail &&
+              other.permission === "can_accept"
+            ),
+        )
         .map((other) => [other.permission, true]),
     );
     expect(canAccessPage(page, otherPermissions)).toBe(false);
   },
 );
 
-it("blocks ticket detail before rendering its data without can_view", async () => {
+it("blocks ticket detail before loading data without view or approval permission", async () => {
   auth.permissions = { can_create: true, is_superuser: true };
   vi.mocked(getRequestDetail).mockClear();
   renderApp("/requests/42");
@@ -804,6 +812,41 @@ it("blocks ticket detail before rendering its data without can_view", async () =
   ).toBeTruthy();
   expect(screen.queryByText("RS-0042")).toBeNull();
   expect(getRequestDetail).not.toHaveBeenCalled();
+});
+
+it.each(["/requests/42", "/tickets/42"])(
+  "shows the approval action returned by the API to an approver opening %s",
+  async (path) => {
+    auth.permissions = { can_accept: true };
+    vi.mocked(getRequestDetail).mockResolvedValueOnce(
+      requestDetailSchema.parse({
+        ...requestDetailFixture,
+        ticket_status: 1,
+        list_button: { "Phê duyệt": "#21610B" },
+      }),
+    );
+    renderApp(path);
+    expect(
+      await screen.findByRole("button", { name: "Phê duyệt" }),
+    ).toBeTruthy();
+    expect(screen.getByTestId("current-path").textContent).toBe("/requests/42");
+    expect(
+      screen.queryByRole("link", { name: "Danh sách yêu cầu" }),
+    ).toBeNull();
+  },
+);
+
+it("keeps the detail hidden when the API denies an approver access to a ticket", async () => {
+  auth.permissions = { can_accept: true };
+  vi.mocked(getRequestDetail).mockRejectedValueOnce(
+    new ApiError("Bạn không có quyền xem yêu cầu này.", 403),
+  );
+  renderApp("/requests/42");
+  expect(
+    await screen.findByText("Bạn chưa có quyền xem yêu cầu #42."),
+  ).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Phê duyệt" })).toBeNull();
+  expect(screen.queryByText("RS-0042")).toBeNull();
 });
 
 it("collapses the desktop sidebar while retaining accessible navigation", async () => {

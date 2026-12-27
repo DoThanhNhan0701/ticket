@@ -327,7 +327,11 @@ export function canAccessPage(
   page: WorkspacePageDefinition,
   permissions: UserPermissions | null,
 ): boolean {
-  return permissions?.[page.permission] === true;
+  if (permissions?.[page.permission] === true) return true;
+  // The detail API checks access to the individual ticket for approvers.
+  return (
+    page.path === APP_ROUTES.requests.detail && permissions?.can_accept === true
+  );
 }
 
 export function getDefaultWorkspacePath(
