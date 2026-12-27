@@ -1084,12 +1084,33 @@ it.each([
 it.each([null, {}, { idx: 0 }])(
   "falls back to the request list for a directly opened ticket (%j)",
   async (state) => {
+    auth.permissions = { can_view: true };
     vi.spyOn(window.history, "state", "get").mockReturnValue(state);
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Quay lại" }));
     await waitFor(() =>
       expect(screen.getByTestId("detail-location").textContent).toBe(
         "/requests",
+      ),
+    );
+  },
+);
+
+it.each([
+  [{ can_accept: true }, "/approvals/pending"],
+  [{ can_process: true }, "/tasks/mine"],
+  [{ can_allticket: true }, "/requests/all"],
+  [{ can_report: true }, "/reports"],
+])(
+  "returns from a direct link to the workspace allowed by %j",
+  async (permissions, destination) => {
+    auth.permissions = permissions;
+    vi.spyOn(window.history, "state", "get").mockReturnValue({ idx: 0 });
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Quay lại" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("detail-location").textContent).toBe(
+        destination,
       ),
     );
   },

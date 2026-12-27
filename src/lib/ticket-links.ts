@@ -5,7 +5,10 @@ export function validTicketId(id: string) {
 }
 
 export function getTicketId(pathname: string): string | undefined {
-  const id = /^\/(?:tickets|requests)\/([1-9]\d*)\/?$/i.exec(pathname)?.[1];
+  const id =
+    /^\/(?:tickets|requests|tickets\/from-email|tickets-from-mail\/view)\/([1-9]\d*)\/?$/i.exec(
+      pathname,
+    )?.[1];
   return id && validTicketId(id) ? id : undefined;
 }
 

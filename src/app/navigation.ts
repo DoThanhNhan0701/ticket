@@ -284,14 +284,6 @@ const contextualPages: WorkspacePageDefinition[] = [
     permission: "can_system",
   },
   {
-    path: APP_ROUTES.requests.detail,
-    legacyPaths: [APP_ROUTES.legacy.ticketDetail],
-    label: "Chi tiết yêu cầu",
-    description: "Xem nội dung và tiến độ xử lý yêu cầu.",
-    icon: FileText,
-    permission: "can_view",
-  },
-  {
     path: APP_ROUTES.requests.fromEmail,
     legacyPaths: [APP_ROUTES.legacy.ticketFromEmail],
     label: "Yêu cầu từ email",
@@ -327,11 +319,7 @@ export function canAccessPage(
   page: WorkspacePageDefinition,
   permissions: UserPermissions | null,
 ): boolean {
-  if (permissions?.[page.permission] === true) return true;
-  // The detail API checks access to the individual ticket for approvers.
-  return (
-    page.path === APP_ROUTES.requests.detail && permissions?.can_accept === true
-  );
+  return permissions?.[page.permission] === true;
 }
 
 export function getDefaultWorkspacePath(

@@ -20,6 +20,11 @@ const LoginPage = lazy(() =>
 const loadWorkspacePage = () =>
   import("@/pages/workspace").then((m) => ({ default: m.WorkspacePage }));
 const WorkspacePage = lazy(loadWorkspacePage);
+const RequestDetail = lazy(() =>
+  import("@/features/requests/components/request-detail").then((m) => ({
+    default: m.RequestDetail,
+  })),
+);
 const UserGuidePage = lazy(() =>
   import("@/pages/help").then((m) => ({ default: m.UserGuidePage })),
 );
@@ -84,6 +89,15 @@ export default function App() {
             <Route element={<PrivateLayout />}>
               <Route path={APP_ROUTES.root} element={homeRedirect} />
               <Route path={APP_ROUTES.help} element={<UserGuidePage />} />
+              {/* The authenticated detail API authorizes access to each ticket. */}
+              <Route
+                path={APP_ROUTES.requests.detail}
+                element={<RequestDetail key={auth.userId} />}
+              />
+              <Route
+                path={APP_ROUTES.legacy.ticketDetail}
+                element={<LegacyPageRedirect to={APP_ROUTES.requests.detail} />}
+              />
               {workspacePages.map((page) => (
                 <Route
                   key={page.path}

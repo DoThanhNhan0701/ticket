@@ -25,7 +25,6 @@ import {
   type GuideDocument,
 } from "@/features/help/api/user-guide-api";
 import App from "@/app/app";
-import { APP_ROUTES } from "@/constants/routes";
 import { ApiError } from "@/lib/api/api-error";
 import { PendingAttachmentsProvider } from "@/features/requests/providers/pending-attachments-provider";
 let router: ReturnType<typeof createMemoryRouter> | undefined;
@@ -492,16 +491,25 @@ it.each([
   ).toBeNull();
 });
 
-it("carries the requested ticket and URL state to Homepage when signed out", async () => {
-  auth.token = null;
-  auth.permissions = null;
-  renderApp("/tickets/42?tab=history#details");
-  await waitFor(() =>
-    expect(replaceLocationMock).toHaveBeenCalledExactlyOnceWith(
-      "https://homepage.aiminds.io.vn/open-ticket/42?tab=history#details",
-    ),
-  );
-});
+it.each([
+  "/tickets/42",
+  "/tickets-from-mail/view/42",
+  "/tickets/from-email/42",
+])(
+  "carries the requested ticket from %s to Homepage when signed out",
+  async (path) => {
+    auth.token = null;
+    auth.permissions = null;
+    vi.mocked(getRequestDetail).mockClear();
+    renderApp(`${path}?tab=history#details`);
+    await waitFor(() =>
+      expect(replaceLocationMock).toHaveBeenCalledExactlyOnceWith(
+        "https://homepage.aiminds.io.vn/open-ticket/42?tab=history#details",
+      ),
+    );
+    expect(getRequestDetail).not.toHaveBeenCalled();
+  },
+);
 
 it.each([
   [
@@ -787,32 +795,42 @@ it.each(workspacePages)(
     expect(canAccessPage(page, { [page.permission]: true })).toBe(true);
     const otherPermissions = Object.fromEntries(
       workspacePages
-        .filter(
-          (other) =>
-            other.permission !== page.permission &&
-            !(
-              page.path === APP_ROUTES.requests.detail &&
-              other.permission === "can_accept"
-            ),
-        )
+        .filter((other) => other.permission !== page.permission)
         .map((other) => [other.permission, true]),
     );
     expect(canAccessPage(page, otherPermissions)).toBe(false);
   },
 );
 
-it("blocks ticket detail before loading data without view or approval permission", async () => {
-  auth.permissions = { can_create: true, is_superuser: true };
-  vi.mocked(getRequestDetail).mockClear();
-  renderApp("/requests/42");
-  expect(
-    await screen.findByRole("heading", {
-      name: "Bạn chưa có quyền xem yêu cầu #42.",
-    }),
-  ).toBeTruthy();
-  expect(screen.queryByText("RS-0042")).toBeNull();
-  expect(getRequestDetail).not.toHaveBeenCalled();
-});
+it.each([
+  ["requester", { can_create: true }],
+  ["handler", { can_process: true }],
+  ["global viewer", { can_allticket: true }],
+  ["report viewer", { can_report: true }],
+  ["notification recipient", {}],
+])(
+  "opens the ticket for a %s when the API authorizes the record",
+  async (_role, permissions) => {
+    auth.permissions = permissions;
+    renderApp("/requests/42");
+    expect(await screen.findByText("RS-0042")).toBeTruthy();
+    expect(
+      screen.queryByRole("link", { name: "Danh sách yêu cầu" }),
+    ).toBeNull();
+  },
+);
+
+it.each(["/tickets-from-mail/view/42", "/tickets/from-email/42"])(
+  "opens ticket details from the email link %s and preserves URL state",
+  async (path) => {
+    auth.permissions = { can_process: true };
+    renderApp(`${path}?tab=history#details`);
+    expect(await screen.findByText("RS-0042")).toBeTruthy();
+    expect(screen.getByTestId("current-path").textContent).toBe(
+      "/requests/42?tab=history#details",
+    );
+  },
+);
 
 it.each(["/requests/42", "/tickets/42"])(
   "shows the approval action returned by the API to an approver opening %s",
@@ -836,18 +854,21 @@ it.each(["/requests/42", "/tickets/42"])(
   },
 );
 
-it("keeps the detail hidden when the API denies an approver access to a ticket", async () => {
-  auth.permissions = { can_accept: true };
-  vi.mocked(getRequestDetail).mockRejectedValueOnce(
-    new ApiError("Bạn không có quyền xem yêu cầu này.", 403),
-  );
-  renderApp("/requests/42");
-  expect(
-    await screen.findByText("Bạn chưa có quyền xem yêu cầu #42."),
-  ).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Phê duyệt" })).toBeNull();
-  expect(screen.queryByText("RS-0042")).toBeNull();
-});
+it.each([{ can_accept: true }, { can_process: true }, {}])(
+  "keeps detail hidden when the API denies access for %j",
+  async (permissions) => {
+    auth.permissions = permissions;
+    vi.mocked(getRequestDetail).mockRejectedValueOnce(
+      new ApiError("Bạn không có quyền xem yêu cầu này.", 403),
+    );
+    renderApp("/requests/42");
+    expect(
+      await screen.findByText("Bạn chưa có quyền xem yêu cầu #42."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Phê duyệt" })).toBeNull();
+    expect(screen.queryByText("RS-0042")).toBeNull();
+  },
+);
 
 it("collapses the desktop sidebar while retaining accessible navigation", async () => {
   auth.permissions = { can_create: true, can_view: true, can_report: true };
@@ -1074,14 +1095,11 @@ it.each(
       can_delete: true,
     };
     renderApp(
-      path.replace(":ticketID", "42").replace(":codeInterview", "TEST-42"),
+      path
+        .replace(":ticketID", "TICKET-42")
+        .replace(":codeInterview", "TEST-42"),
     );
-    const message =
-      path === APP_ROUTES.requests.detail ||
-      path === APP_ROUTES.legacy.ticketDetail
-        ? "Bạn chưa có quyền xem yêu cầu #42."
-        : "Bạn chưa có quyền truy cập";
-    await screen.findByRole("heading", { name: message });
+    await screen.findByRole("heading", { name: "Bạn chưa có quyền truy cập" });
     expect(client.getQueryCache().getAll()).toHaveLength(0);
     expect(
       screen.queryByRole("complementary", { name: "Thanh điều hướng Ticket" }),

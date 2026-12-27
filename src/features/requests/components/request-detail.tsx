@@ -1,6 +1,7 @@
 import { t, useLocale } from "@/i18n";
 import { ErrorToast } from "@/components/error-toast";
 import { APP_ROUTES } from "@/constants/routes";
+import { getDefaultWorkspacePath } from "@/app/navigation";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -231,13 +232,21 @@ function RequestDetailFailure({
 export function RequestDetail() {
   useLocale();
   const { ticketID = "" } = useParams();
-  const { userId } = useAuthContext();
+  const { userId, permissions } = useAuthContext();
   const navigate = useNavigate();
   const client = useQueryClient();
   const goBack = () => {
     const index: unknown = window.history.state?.idx;
-    if (typeof index === "number" && index > 0) void navigate(-1);
-    else void navigate(APP_ROUTES.requests.list, { replace: true });
+    if (typeof index === "number" && index > 0) {
+      void navigate(-1);
+      return;
+    }
+    const destination = getDefaultWorkspacePath(permissions);
+    if (destination === APP_ROUTES.requests.list && !permissions?.can_view) {
+      window.location.replace(import.meta.env.VITE_HOMEPAGE_URL);
+      return;
+    }
+    void navigate(destination, { replace: true });
   };
   const valid = validTicketId(ticketID);
   const query = useQuery({

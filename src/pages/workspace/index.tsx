@@ -36,11 +36,6 @@ const RequestCreate = lazy(() =>
     default: m.RequestCreate,
   })),
 );
-const RequestDetail = lazy(() =>
-  import("@/features/requests/components/request-detail").then((m) => ({
-    default: m.RequestDetail,
-  })),
-);
 const SettingsList = lazy(() =>
   import("@/features/settings/components/settings-list").then((m) => ({
     default: m.SettingsList,
@@ -84,8 +79,9 @@ export function WorkspacePage({
     [APP_ROUTES.recruitment.interviewDetail]: () =>
       navigate(interviewCalendarBackLink(params)),
   };
-  const allowed = canAccessPage(page, permissions);
-  if (!allowed)
+  if (page.path === APP_ROUTES.requests.fromEmail && getTicketId(pathname))
+    return <LegacyPageRedirect to={APP_ROUTES.requests.detail} />;
+  if (!canAccessPage(page, permissions))
     return (
       <Navigate
         to={APP_ROUTES.forbidden}
@@ -93,8 +89,6 @@ export function WorkspacePage({
         replace
       />
     );
-  if (page.path === APP_ROUTES.requests.detail && allowed)
-    return <RequestDetail key={userId} />;
   const Icon = page.icon;
   let content = (
     <EmptyState
