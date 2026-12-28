@@ -6,10 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { LoadingState } from "@/components/loading-state";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import {
-  loadManualPdfUrl,
-  MANUAL_PDF_ENDPOINT,
-} from "@/features/help/api/manual-pdf-api";
+import { loadManualPdfUrl } from "@/features/help/api/manual-pdf-api";
 
 const ManualPdfViewer = lazy(() =>
   import("@/features/help/components/manual-pdf-viewer").then((module) => ({
@@ -21,7 +18,7 @@ export function UserGuidePage() {
   useLocale();
   const [pdfError, setPdfError] = useState(false);
   const manual = useQuery({
-    queryKey: ["user-guide-pdf", MANUAL_PDF_ENDPOINT],
+    queryKey: ["user-guide-pdf-url"],
     queryFn: ({ signal }) => loadManualPdfUrl(signal),
     staleTime: 5 * 60 * 1000,
     retry: false,

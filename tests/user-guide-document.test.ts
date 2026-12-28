@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import {
+  loadManualPdf,
   loadManualPdfUrl,
   MANUAL_PDF_ENDPOINT,
 } from "@/features/help/api/manual-pdf-api";
@@ -16,7 +17,10 @@ const documentBuffer = () =>
   Uint8Array.from(
     readFileSync(new URL("../public" + USER_GUIDE_URL, import.meta.url)),
   ).buffer;
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 it("reads all chapters, formatting, tables and metadata from the actual Word manual", async () => {
   const guide = await convertGuideDocument(documentBuffer());
@@ -111,3 +115,28 @@ it.each(["media/manual_v101.pdf", "/media/manual_v101.pdf"])(
     expect(fetcher).toHaveBeenCalledWith(MANUAL_PDF_ENDPOINT, { signal });
   },
 );
+
+it("fetches the PDF without using a previously cached media response", async () => {
+  const signal = new AbortController().signal;
+  const url = "https://ticket.rainscales.com.vn/media/manual_v101.pdf";
+  const fetcher = vi.fn().mockResolvedValue(
+    new Response("%PDF-1.4", {
+      headers: { "content-type": "application/pdf" },
+    }),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  await expect(loadManualPdf(url, signal)).resolves.toMatchObject({
+    type: "application/pdf",
+  });
+  expect(fetcher).toHaveBeenCalledWith(url, { cache: "no-store", signal });
+});
+
+it("opens the production PDF directly without calling the test API", async () => {
+  vi.stubEnv("MODE", "production");
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  await expect(loadManualPdfUrl()).resolves.toBe(
+    "https://ticket.rainscales.com.vn/media/manual_v101.pdf",
+  );
+  expect(fetcher).not.toHaveBeenCalled();
+});

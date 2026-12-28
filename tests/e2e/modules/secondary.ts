@@ -302,6 +302,9 @@ export async function help(h: Harness) {
           headers: { "access-control-allow-origin": "*" },
         }),
       );
+      await p.route("**/media/manual_v101.pdf", (route) =>
+        route.fulfill({ status: 503 }),
+      );
       try {
         await p.getByRole("button", { name: /^Menu tài khoản của / }).click();
         await p
@@ -321,6 +324,7 @@ export async function help(h: Harness) {
         h.visits.add("/help");
       } finally {
         await p.unroute("**/api/download-file-manual/");
+        await p.unroute("**/media/manual_v101.pdf");
       }
     },
   );
