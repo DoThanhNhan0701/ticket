@@ -10,6 +10,7 @@ export interface AuthContextValue {
   userPermission: UserPermissionResponse | null;
   isInitializing: boolean;
   accessDenied?: boolean;
+  signedOut?: boolean;
   isLoading: boolean;
   error: string | null;
   login: (username: string, password: string) => Promise<boolean>;

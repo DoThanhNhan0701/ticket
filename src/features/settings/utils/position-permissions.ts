@@ -30,6 +30,14 @@ const permissionInfo: Record<string, PositionPermissionInfo> = {
       );
     },
   },
+  can_report_all_groups: {
+    get label() {
+      return t("settings-positions", "Xem tất cả báo cáo của các bộ phận khác");
+    },
+    get description() {
+      return t("settings-positions", "Xem báo cáo của tất cả bộ phận xử lý.");
+    },
+  },
   can_system: {
     get label() {
       return t("settings-positions", "Cấu hình hệ thống");

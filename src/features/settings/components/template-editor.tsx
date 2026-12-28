@@ -241,7 +241,7 @@ export function RequestTemplateEditor({
         if (!open && !busy) onClose();
       }}
     >
-      <DialogContent className="flex h-[90dvh] max-w-none flex-col overflow-hidden p-0 sm:p-0 lg:w-63/100 lg:max-w-252">
+      <DialogContent className="flex h-dvh max-w-none flex-col overflow-hidden p-0 sm:p-0 2xl:max-w-[1600px]">
         <DialogHeader className="static m-0 shrink-0 p-3 sm:m-0 sm:p-4">
           <DialogHeading
             icon={<FileText aria-hidden="true" />}

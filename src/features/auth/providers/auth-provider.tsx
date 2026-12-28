@@ -52,6 +52,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [userPermission, setUserPermission] =
     useState<UserPermissionResponse | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
+  const [signedOut, setSignedOut] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
   const isInitializedRef = useRef(false);
   const cookieSessionRef = useRef("");
@@ -264,6 +265,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
       applyUserPermission(permission);
       setAccessDenied(false);
+      setSignedOut(false);
       setToken(access);
 
       return true;
@@ -273,6 +275,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   };
 
   const logout = () => {
+    setSignedOut(true);
     deleteCookie(COOKIE_LOCALE_KEY);
     setAccessDenied(false);
     resetAuthState();
@@ -295,6 +298,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         userPermission,
         isInitializing,
         accessDenied,
+        signedOut,
         isLoading: loginMutation.isPending,
         error: loginMutation.error?.message ?? null,
         login,

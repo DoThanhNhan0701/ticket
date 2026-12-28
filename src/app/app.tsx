@@ -120,9 +120,9 @@ export default function App() {
           </Routes>
           <Toaster
             position="top-right"
-            offset={{ top: "calc(4rem + 12px + env(safe-area-inset-top))" }}
+            offset={{ top: "calc(12px + env(safe-area-inset-top))" }}
             mobileOffset={{
-              top: "calc(4rem + 12px + env(safe-area-inset-top))",
+              top: "calc(12px + env(safe-area-inset-top))",
             }}
             closeButton
           />

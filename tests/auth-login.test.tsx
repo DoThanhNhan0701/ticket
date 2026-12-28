@@ -903,3 +903,28 @@ it("keeps startup pending when an old account response arrives during Homepage r
     expect(screen.getByTestId("startup").textContent).toBe("New Account"),
   );
 });
+
+it("returns to Homepage after explicit logout from a ticket detail instead of relaunching it", async () => {
+  setCookie(COOKIE_TOKEN_KEY, tokens.access);
+  setCookie(COOKIE_REFRESH_KEY, tokens.refresh);
+  fetchMock.mockImplementation(async (input) => {
+    const path = new URL(String(input)).pathname;
+    return path === "/api/list_permission/"
+      ? Response.json(account)
+      : Response.json({}, { status: 404 });
+  });
+  renderApp("/requests/14607?tab=history#details");
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Menu tài khoản của Ticket User",
+    }),
+  );
+  fireEvent.click(screen.getByRole("menuitem", { name: "Đăng xuất" }));
+  await waitFor(() =>
+    expect(replaceLocationMock).toHaveBeenCalledExactlyOnceWith(
+      "https://homepage.example.test/",
+    ),
+  );
+  expect(getCookie(COOKIE_TOKEN_KEY)).toBeUndefined();
+  expect(getCookie(COOKIE_REFRESH_KEY)).toBeUndefined();
+});

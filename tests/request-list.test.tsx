@@ -88,7 +88,9 @@ beforeEach(() => {
   typesResponse = () => Response.json(requestTypeFixtures);
   fetchMock.mockReset().mockImplementation((input) => {
     const url = new URL(String(input));
-    if (url.pathname === "/api/list_ticket/")
+    if (
+      ["/api/list_ticket/", "/api/list_ticket_personal/"].includes(url.pathname)
+    )
       return Promise.resolve(listResponse());
     if (url.pathname === "/api/list_ticketstatus/")
       return Promise.resolve(statusResponse());
@@ -96,6 +98,12 @@ beforeEach(() => {
       return Promise.resolve(allResponse());
     if (url.pathname === "/api/list_handling_alltickettype/")
       return Promise.resolve(typesResponse());
+    if (
+      ["/api/list_team/", "/api/list_handling_tickettype/"].includes(
+        url.pathname,
+      )
+    )
+      return Promise.resolve(Response.json([]));
     throw new Error(`Unexpected endpoint: ${url.pathname}`);
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -1426,3 +1434,26 @@ it.each([
     ).toBeTruthy();
   },
 );
+
+it("filters personal tasks using the Cần xử lý quick filter and clears it with Tất cả", async () => {
+  auth.permissions = { can_process: true };
+  renderList("/tasks/mine?page=2&ticket_status=3");
+  const button = await screen.findByRole("button", { name: "Cần xử lý" });
+  fireEvent.click(button);
+  expect(button.getAttribute("aria-pressed")).toBe("true");
+  const lastParams = () => {
+    const calls = fetchMock.mock.calls.filter(
+      ([url]) => new URL(String(url)).pathname === "/api/list_ticket_personal/",
+    );
+    return Object.fromEntries(
+      new URL(String(calls[calls.length - 1][0])).searchParams,
+    );
+  };
+  await waitFor(() =>
+    expect(lastParams()).toMatchObject({ page: "1", typeView: "handle" }),
+  );
+  expect(lastParams()).not.toHaveProperty("ticket_status");
+  fireEvent.click(screen.getByRole("button", { name: "Tất cả" }));
+  await waitFor(() => expect(lastParams()).not.toHaveProperty("typeView"));
+  expect(button.getAttribute("aria-pressed")).toBe("false");
+});

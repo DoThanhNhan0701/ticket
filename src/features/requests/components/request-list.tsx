@@ -167,34 +167,12 @@ export function RequestList({
             </Button>
           )}
         </div>
-        <div
-          role="group"
-          aria-label={t("request-list", "Trạng thái")}
-          aria-busy={statuses.isPending}
-          className="flex min-w-0 shrink-0 flex-wrap items-center gap-1"
-        >
-          {statusOptions.map(({ value, label }) => {
-            const active = value === (selectedStatus ?? "all");
-            return (
-              <Button
-                key={value}
-                type="button"
-                size="sm"
-                variant={active ? "default" : "outline"}
-                aria-pressed={active}
-                className="h-auto min-h-7 max-w-full whitespace-normal"
-                onClick={() => {
-                  if (!active)
-                    update({
-                      [statusKey]: value === "all" ? undefined : value,
-                    });
-                }}
-              >
-                {label}
-              </Button>
-            );
-          })}
-        </div>
+        <RequestStatusFilters
+          personal={scope === "personal-tasks"}
+          handleSelected={params.typeView === "handle"}
+          loading={statuses.isPending}
+          {...{ statusOptions, selectedStatus, statusKey, update }}
+        />
         <div id={advancedId} hidden={!advancedOpen}>
           {advancedOpen && (
             <DataFiltersForm
@@ -259,6 +237,78 @@ export function RequestList({
           />
         )}
       />
+    </div>
+  );
+}
+
+function RequestStatusFilters({
+  personal,
+  handleSelected,
+  loading,
+  statusOptions,
+  selectedStatus,
+  statusKey,
+  update,
+}: Readonly<{
+  personal: boolean;
+  handleSelected: boolean;
+  loading: boolean;
+  statusOptions: ReturnType<typeof getRequestStatusOptions>;
+  selectedStatus: string | undefined;
+  statusKey: string;
+  update: (
+    values: Record<string, string | number | undefined>,
+    remove?: readonly string[],
+  ) => void;
+}>) {
+  const needsHandling = personal && handleSelected;
+  return (
+    <div
+      role="group"
+      aria-label={t("request-list", "Trạng thái")}
+      aria-busy={loading}
+      className="flex min-w-0 shrink-0 flex-wrap items-center gap-1"
+    >
+      {statusOptions.map(({ value, label }) => {
+        const active = !needsHandling && value === (selectedStatus ?? "all");
+        return (
+          <Button
+            key={value}
+            type="button"
+            size="sm"
+            variant={active ? "default" : "outline"}
+            aria-pressed={active}
+            className="h-auto min-h-7 max-w-full whitespace-normal"
+            onClick={() => {
+              if (!active)
+                update(
+                  {
+                    [statusKey]: value === "all" ? undefined : value,
+                  },
+                  needsHandling ? ["typeView"] : [],
+                );
+            }}
+          >
+            {label}
+          </Button>
+        );
+      })}
+      {personal && (
+        <Button
+          type="button"
+          size="sm"
+          variant={needsHandling ? "default" : "outline"}
+          aria-pressed={needsHandling}
+          className="h-auto min-h-7 max-w-full whitespace-normal"
+          onClick={() =>
+            update({ typeView: needsHandling ? undefined : "handle" }, [
+              statusKey,
+            ])
+          }
+        >
+          {t("request-detail", "Cần xử lý")}
+        </Button>
+      )}
     </div>
   );
 }

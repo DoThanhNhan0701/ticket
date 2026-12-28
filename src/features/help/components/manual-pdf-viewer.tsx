@@ -71,7 +71,7 @@ export function ManualPdfViewer({
               <Page
                 key={index + 1}
                 pageNumber={index + 1}
-                width={Math.min(width, 1000)}
+                width={width}
                 loading={loading}
                 onLoadError={onError}
                 onRenderError={onError}

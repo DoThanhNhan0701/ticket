@@ -32,5 +32,7 @@
   "chức vụ": "positions",
   "Tên chức vụ": "Position name",
   "Mô tả": "Description",
-  "Quyền hạn": "Permissions"
+  "Quyền hạn": "Permissions",
+  "Xem tất cả báo cáo của các bộ phận khác": "View all reports from other departments",
+  "Xem báo cáo của tất cả bộ phận xử lý.": "View reports from all processing departments."
 }

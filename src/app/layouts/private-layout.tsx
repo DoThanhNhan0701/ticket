@@ -23,8 +23,9 @@ export function PrivateLayout() {
   } = useSidebarPreferences();
   const desktopToggleRef = useRef<HTMLButtonElement>(null);
   const { pathname, search, hash } = useLocation();
-  const { token, isInitializing } = useAuthContext();
-  if (!isInitializing && !token) return <HomepageRedirect />;
+  const { token, isInitializing, signedOut } = useAuthContext();
+  if (!isInitializing && !token)
+    return <HomepageRedirect resumeTicket={!signedOut} />;
   if (!isInitializing && getTicketId(pathname)) {
     const params = new URLSearchParams(search);
     if (params.get(TICKET_SSO_PARAM) === "return") {

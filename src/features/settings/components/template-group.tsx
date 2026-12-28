@@ -1,8 +1,15 @@
 import { t, useLocale } from "@/i18n";
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { FormFieldShell } from "@/components/form/form-field-shell";
 import type { TemplateField, TemplateGroup } from "../schemas/template-schema";
@@ -37,6 +44,18 @@ export function TemplateGroupFields({
 }>) {
   useLocale();
   const panelId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const pendingField = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (!expanded || pendingField.current === null) return;
+    const input = panel.current?.querySelector<HTMLInputElement>(
+      `#template-${index}-${pendingField.current}-title`,
+    );
+    if (!input) return;
+    pendingField.current = null;
+    input.focus({ preventScroll: true });
+    input.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [expanded, group.children.length, index]);
   const title =
     group.title.trim() || t("settings-templates", "Phần {0}", [index + 1]);
   return (
@@ -98,7 +117,12 @@ export function TemplateGroupFields({
           onRemove={onRemove}
         />
       </div>
-      <div id={panelId} hidden={!expanded} className="space-y-3 p-3">
+      <div
+        ref={panel}
+        id={panelId}
+        hidden={!expanded}
+        className="space-y-3 p-3"
+      >
         <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_auto] sm:gap-4">
           <FormFieldShell
             id={`template-group-${index}`}
@@ -123,71 +147,105 @@ export function TemplateGroupFields({
             onChange={(editable) => onChange({ ...group, editable })}
           />
         </div>
-        <div className="grid grid-cols-1 items-start gap-3">
-          {group.children.map((field, fieldIndex) => (
-            <div
-              key={field.key ?? `${index}-${fieldIndex}`}
-              className="min-w-0 rounded-lg border border-border bg-background/40"
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
-                <h4
-                  className="min-w-0 truncate text-sm font-medium"
-                  title={
-                    field.title ||
-                    t("settings-templates", "Trường {0}", [fieldIndex + 1])
-                  }
+        {group.children.length > 0 ? (
+          <Table
+            scrollRegionLabel={title}
+            className="min-w-[52rem] table-fixed"
+            wrapperClassName="max-h-[55dvh] scroll-pt-12 rounded-lg border border-border"
+          >
+            <colgroup>
+              <col className="w-10" />
+              <col />
+              <col className="w-36 xl:w-44" />
+              <col className="w-20" />
+              <col className="w-24" />
+              <col className="w-36" />
+              <col className="w-40" />
+            </colgroup>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col" className="text-center">
+                  #
+                </TableHead>
+                <TableHead scope="col">
+                  {t("settings-templates", "Tên trường")}
+                </TableHead>
+                <TableHead scope="col">
+                  {t("settings-templates", "Kiểu dữ liệu")}
+                </TableHead>
+                <TableHead scope="col" className="text-center">
+                  {t("settings-templates", "Bắt buộc")}
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  className="py-1 text-center leading-tight whitespace-normal"
                 >
-                  <span className="text-muted-foreground">
-                    {fieldIndex + 1}.
-                  </span>{" "}
-                  {field.title || t("settings-templates", "Trường mới")}
-                </h4>
-                <TemplateItemActions
-                  label={t("settings-templates", "trường {0}", [
-                    fieldIndex + 1,
-                  ])}
-                  disabled={disabled}
-                  first={fieldIndex === 0}
-                  last={fieldIndex === group.children.length - 1}
-                  onMove={(direction) =>
-                    onChange({
-                      ...group,
-                      children: moveTemplateItem(
-                        group.children,
-                        fieldIndex,
-                        fieldIndex + direction,
-                      ),
-                    })
-                  }
-                  onRemove={() => onFieldRemove(fieldIndex)}
-                />
-              </div>
-              <div className="p-3">
+                  {t("settings-templates", "Cho phép thay đổi")}
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  className="py-1 text-center leading-tight whitespace-normal"
+                >
+                  {t(
+                    "settings-templates",
+                    "Chỉ hiển thị cho người tạo và người xử lý",
+                  )}
+                </TableHead>
+                <TableHead scope="col" className="text-center">
+                  {t("settings", "Thao tác")}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {group.children.map((field, fieldIndex) => (
                 <TemplateFieldControls
+                  key={field.key ?? `${index}-${fieldIndex}`}
+                  rowNumber={fieldIndex + 1}
                   field={field}
                   id={`template-${index}-${fieldIndex}`}
                   groups={groups}
                   disabled={disabled}
                   onChange={(next) => onFieldChange(fieldIndex, next)}
+                  actions={
+                    <TemplateItemActions
+                      label={t("settings-templates", "trường {0}", [
+                        fieldIndex + 1,
+                      ])}
+                      disabled={disabled}
+                      first={fieldIndex === 0}
+                      last={fieldIndex === group.children.length - 1}
+                      onMove={(direction) =>
+                        onChange({
+                          ...group,
+                          children: moveTemplateItem(
+                            group.children,
+                            fieldIndex,
+                            fieldIndex + direction,
+                          ),
+                        })
+                      }
+                      onRemove={() => onFieldRemove(fieldIndex)}
+                    />
+                  }
                 />
-              </div>
-            </div>
-          ))}
-          {!group.children.length && (
-            <p className="py-4 text-center text-sm text-muted-foreground">
-              {t(
-                "settings-templates",
-                "Chưa có trường nhập liệu. Thêm trường đầu tiên bên dưới.",
-              )}
-            </p>
-          )}
-        </div>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <p className="py-4 text-center text-sm text-muted-foreground">
+            {t(
+              "settings-templates",
+              "Chưa có trường nhập liệu. Thêm trường đầu tiên bên dưới.",
+            )}
+          </p>
+        )}
         <Button
           type="button"
           variant="outline"
           className="w-full border-dashed bg-transparent"
           disabled={disabled}
-          onClick={() =>
+          onClick={() => {
+            pendingField.current = group.children.length;
             onChange({
               ...group,
               children: [
@@ -202,8 +260,8 @@ export function TemplateGroupFields({
                   status: false,
                 },
               ],
-            })
-          }
+            });
+          }}
         >
           <Plus className="size-4" aria-hidden="true" />
           {t("settings-templates", "Thêm trường")}
