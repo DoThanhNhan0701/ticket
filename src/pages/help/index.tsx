@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { t, useLocale } from "@/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, ExternalLink } from "lucide-react";
@@ -17,21 +17,32 @@ const ManualPdfViewer = lazy(() =>
 export function UserGuidePage() {
   useLocale();
   const [pdfError, setPdfError] = useState(false);
+  const [renderedUrl, setRenderedUrl] = useState<string>();
+  const handlePdfError = useCallback(() => {
+    setRenderedUrl(undefined);
+    setPdfError(true);
+  }, []);
   const manual = useQuery({
     queryKey: ["user-guide-pdf-url"],
     queryFn: ({ signal }) => loadManualPdfUrl(signal),
     staleTime: 5 * 60 * 1000,
     retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   const hasError = manual.isError || pdfError;
   const pdfUrl = hasError ? undefined : manual.data;
+  const ready = Boolean(pdfUrl && renderedUrl === pdfUrl);
   const fileAction = t("help", "Mở tệp PDF");
   const loading = (
     <LoadingState message={t("help", "Đang tải tài liệu hướng dẫn…")} />
   );
 
   return (
-    <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col gap-2 sm:gap-3">
+    <div
+      data-help-page=""
+      className="flex min-h-0 min-w-0 w-full flex-1 flex-col gap-2 sm:gap-3"
+    >
       <PageHeader
         title={t("help", "Hướng dẫn sử dụng")}
         description={t("help", "Tra cứu hướng dẫn sử dụng Rainscales Ticket")}
@@ -55,7 +66,6 @@ export function UserGuidePage() {
           )
         }
       />
-      {(manual.isPending || (manual.isFetching && hasError)) && loading}
       {hasError && !manual.isFetching && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border p-4">
           <p role="alert" className="text-sm">
@@ -73,15 +83,28 @@ export function UserGuidePage() {
           </Button>
         </div>
       )}
-      {pdfUrl && (
-        <Suspense fallback={loading}>
-          <ManualPdfViewer
-            key={pdfUrl}
-            url={pdfUrl}
-            onError={() => setPdfError(true)}
-          />
-        </Suspense>
-      )}
+      <div className="relative min-w-0">
+        {!ready && (!hasError || manual.isFetching) && loading}
+        {pdfUrl && (
+          <div
+            className={
+              ready
+                ? undefined
+                : "invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
+            }
+          >
+            <Suspense fallback={null}>
+              <ManualPdfViewer
+                key={pdfUrl}
+                url={pdfUrl}
+                ready={ready}
+                onReady={setRenderedUrl}
+                onError={handlePdfError}
+              />
+            </Suspense>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

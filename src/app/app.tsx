@@ -1,3 +1,4 @@
+import { UserGuidePage } from "@/pages/help";
 import { APP_ROUTES } from "@/constants/routes";
 import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
@@ -24,9 +25,6 @@ const RequestDetail = lazy(() =>
   import("@/features/requests/components/request-detail").then((m) => ({
     default: m.RequestDetail,
   })),
-);
-const UserGuidePage = lazy(() =>
-  import("@/pages/help").then((m) => ({ default: m.UserGuidePage })),
 );
 
 export default function App() {

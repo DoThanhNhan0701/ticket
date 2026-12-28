@@ -40,7 +40,7 @@ export function WorkspaceFrame({
         </aside>
         <main
           aria-busy={busy}
-          className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-2 sm:p-2.5"
+          className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-2 sm:p-2.5 [&:has([data-help-page])]:[scrollbar-gutter:stable]"
         >
           <div className="flex h-full min-h-full min-w-0 w-full flex-1 flex-col">
             {children}
