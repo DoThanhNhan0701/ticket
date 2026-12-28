@@ -319,6 +319,47 @@ it("allows one section to be edited and preserves draft when switching tabs", as
     { key: 7, "old-key": "Thay đổi nội dung", "Ngày bắt đầu": "20/10/2026" },
   ]);
 });
+it("pastes a copied row down the selected column and fills down a single value", async () => {
+  const { dataform } = ticket.data_item;
+  dataform.header[0].editable = false;
+  dataform.data.push(
+    { ...dataform.data[0], key: 8 },
+    { ...dataform.data[0], key: 9 },
+  );
+  await ready();
+  tab("Chi tiết yêu cầu");
+  fireEvent.click(screen.getByRole("button", { name: "Chỉnh sửa" }));
+
+  const cells = screen.getAllByRole<HTMLInputElement>("textbox", {
+    name: /Nội dung/,
+  });
+  const initial = cells.map((cell) => cell.value);
+  const paste = (cell: HTMLInputElement, content: string, shiftKey = true) => {
+    fireEvent.keyDown(cell, { key: "V", ctrlKey: true, shiftKey });
+    return fireEvent.paste(cell, {
+      clipboardData: { getData: () => content },
+    });
+  };
+
+  expect(paste(cells[0], "Bỏ qua", false)).toBe(true);
+  expect(paste(cells[1], "Một\tHai\tBa")).toBe(false);
+  expect(cells.map((cell) => cell.value)).toEqual(initial);
+  expect(paste(cells[1], "Một\tHai\r\n")).toBe(false);
+  expect(cells.map((cell) => cell.value)).toEqual([initial[0], "Một", "Hai"]);
+  expect(paste(cells[1], "Cùng giá trị")).toBe(false);
+
+  fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+  await waitFor(() => expect(writes()).toHaveLength(1));
+  const body = JSON.parse(String(writes()[0][1]?.body));
+  expect(body.formDataTicket.dataform.data).toEqual(
+    [initial[0], "Cùng giá trị", "Cùng giá trị"].map((value, index) => ({
+      key: 7 + index,
+      "old-key": value,
+      "Ngày bắt đầu": "20/10/2026",
+    })),
+  );
+});
+
 it("validates only on save and retains values after API failure", async () => {
   ticket.data_item.dataform.header[0].editable = false;
   await ready();

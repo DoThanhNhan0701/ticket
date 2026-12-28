@@ -1,6 +1,6 @@
 import { t, useLocale } from "@/i18n";
 import { ErrorToast } from "@/components/error-toast";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent } from "react";
 import { useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
 import { Pencil, Save, X } from "lucide-react";
@@ -18,7 +18,12 @@ import { TruncatedText } from "@/components/truncated-text";
 import type { TemplateField } from "@/features/settings/schemas/template-schema";
 import type { RequestDetailData } from "../schemas/request-detail-schema";
 import type { CreateRequestValues } from "../schemas/create-request-schema";
-import { detailFields, validateDetailRows } from "../utils/request-detail-data";
+import {
+  detailFields,
+  fieldOptions,
+  parseRequestDate,
+  validateDetailRows,
+} from "../utils/request-detail-data";
 import {
   canEditTicketField,
   canViewTicketField,
@@ -51,6 +56,7 @@ export function TicketTemplate({
     Boolean(ticket.data_item?.dataform.data.length) &&
     fields.some((field) => field.groupIndex === section && mayEditField(field));
   const [editing, setEditing] = useState<number | null>(null);
+  const columnPasteTarget = useRef<EventTarget | null>(null);
   const editingAllowed = editing !== null && mayEditSection(editing);
   useEffect(() => {
     if (editing !== null && !editingAllowed) setEditing(null);
@@ -112,6 +118,69 @@ export function TicketTemplate({
       });
     if (errors.length) return;
     mutation.mutate(section);
+  };
+  const pasteColumn = (
+    event: ClipboardEvent<HTMLTableCellElement>,
+    row: number,
+    field: (typeof fields)[number],
+  ) => {
+    const shortcut = columnPasteTarget.current === event.target;
+    columnPasteTarget.current = null;
+    if (!shortcut || !mayEditField(field) || mutation.isPending) return;
+    event.preventDefault();
+
+    const text = event.clipboardData
+      .getData("text/plain")
+      .replace(/\r\n?/g, "\n")
+      .replace(/\n$/, "");
+    if (!text) return;
+    const lines = text.split("\n");
+    if (lines.length > 1 && text.includes("\t")) {
+      toast.error(t("request-detail", "Chỉ sao chép một hàng hoặc một cột."));
+      return;
+    }
+
+    const values = (lines.length === 1 ? text.split("\t") : lines).map(
+      (value) => value.trim(),
+    );
+    const remaining = form.getValues("rows").length - row;
+    if (values.length > remaining) {
+      toast.error(t("request-detail", "Không đủ dòng để dán hết dữ liệu."));
+      return;
+    }
+
+    const options = fieldOptions(field);
+    let key = field.fieldKey;
+    if (field.type === "range-date-text" && !options.length) {
+      if (!(event.target instanceof HTMLInputElement)) return;
+      const { name } = event.target;
+      const prefix = `rows.${row}.values.${key}`;
+      if (name !== `${prefix}_start` && name !== `${prefix}_end`) return;
+      key = name.slice(`rows.${row}.values.`.length);
+    }
+    const valid = values.every((value) => {
+      if (!value) return true;
+      if (options.length) return options.includes(value);
+      if (field.type === "number") return Number.isFinite(Number(value));
+      if (field.type === "date-text" || field.type === "range-date-text")
+        return Boolean(parseRequestDate(value));
+      return true;
+    });
+    if (!valid) {
+      toast.error(
+        t("request-detail", "Dữ liệu sao chép không hợp lệ với cột này."),
+      );
+      return;
+    }
+
+    const count = values.length === 1 ? remaining : values.length;
+    for (let offset = 0; offset < count; offset++) {
+      const name = `rows.${row + offset}.values.${key}` as const;
+      form.setValue(name, values.length === 1 ? values[0] : values[offset], {
+        shouldDirty: true,
+      });
+      form.clearErrors(name);
+    }
   };
   return (
     <RequestFormSection
@@ -219,6 +288,14 @@ export function TicketTemplate({
                 </div>
               )}
             </div>
+            {active && (
+              <p className="px-2.5 py-1 text-xs text-muted-foreground">
+                {t(
+                  "request-detail",
+                  "Sao chép một hàng hoặc cột Excel (Ctrl+C / ⌘+C). Chọn ô bắt đầu, nhấn Ctrl+Shift+V / ⌘+Shift+V để dán xuống cột. Sao chép một ô sẽ điền đến cuối cột.",
+                )}
+              </p>
+            )}
             {active && mutation.isError && (
               <ErrorToast message={mutation.error.message} />
             )}
@@ -270,6 +347,32 @@ export function TicketTemplate({
                           <td
                             key={field.fieldKey}
                             className="min-w-60 px-2 py-1"
+                            onKeyDownCapture={
+                              active &&
+                              mayEditField(field) &&
+                              !mutation.isPending
+                                ? (event) => {
+                                    columnPasteTarget.current =
+                                      (event.ctrlKey || event.metaKey) &&
+                                      event.shiftKey &&
+                                      !event.altKey &&
+                                      event.key.toLowerCase() === "v"
+                                        ? event.target
+                                        : null;
+                                  }
+                                : undefined
+                            }
+                            onKeyUpCapture={() => {
+                              columnPasteTarget.current = null;
+                            }}
+                            onBlurCapture={() => {
+                              columnPasteTarget.current = null;
+                            }}
+                            onPasteCapture={
+                              active
+                                ? (event) => pasteColumn(event, row, field)
+                                : undefined
+                            }
                             style={{
                               minWidth: Math.min(
                                 600,

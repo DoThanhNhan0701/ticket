@@ -1,4 +1,8 @@
 {
+  "Sao chép một hàng hoặc cột Excel (Ctrl+C / ⌘+C). Chọn ô bắt đầu, nhấn Ctrl+Shift+V / ⌘+Shift+V để dán xuống cột. Sao chép một ô sẽ điền đến cuối cột.": "Sao chép một hàng hoặc cột Excel (Ctrl+C / ⌘+C). Chọn ô bắt đầu, nhấn Ctrl+Shift+V / ⌘+Shift+V để dán xuống cột. Sao chép một ô sẽ điền đến cuối cột.",
+  "Chỉ sao chép một hàng hoặc một cột.": "Chỉ sao chép một hàng hoặc một cột.",
+  "Không đủ dòng để dán hết dữ liệu.": "Không đủ dòng để dán hết dữ liệu.",
+  "Dữ liệu sao chép không hợp lệ với cột này.": "Dữ liệu sao chép không hợp lệ với cột này.",
   "Thông tin chuyển trạng thái không hợp lệ.": "Thông tin chuyển trạng thái không hợp lệ.",
   "Dữ liệu chuyển trạng thái không hợp lệ.": "Dữ liệu chuyển trạng thái không hợp lệ.",
   "Mã yêu cầu không hợp lệ.": "Mã yêu cầu không hợp lệ.",

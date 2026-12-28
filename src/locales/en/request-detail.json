@@ -1,4 +1,8 @@
 {
+  "Sao chép một hàng hoặc cột Excel (Ctrl+C / ⌘+C). Chọn ô bắt đầu, nhấn Ctrl+Shift+V / ⌘+Shift+V để dán xuống cột. Sao chép một ô sẽ điền đến cuối cột.": "Copy an Excel row or column (Ctrl+C / ⌘+C). Select the starting cell and press Ctrl+Shift+V / ⌘+Shift+V to paste down the column. Copying one cell fills the rest of the column.",
+  "Chỉ sao chép một hàng hoặc một cột.": "Copy a single row or column.",
+  "Không đủ dòng để dán hết dữ liệu.": "There are not enough rows to paste all the values.",
+  "Dữ liệu sao chép không hợp lệ với cột này.": "The copied values are invalid for this column.",
   "Thông tin chuyển trạng thái không hợp lệ.": "Invalid status change information.",
   "Dữ liệu chuyển trạng thái không hợp lệ.": "Invalid status change data.",
   "Mã yêu cầu không hợp lệ.": "Invalid request ID.",
