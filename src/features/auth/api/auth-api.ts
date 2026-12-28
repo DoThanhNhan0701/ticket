@@ -48,6 +48,9 @@ export async function getUserPermissionRequest(): Promise<UserPermissionResponse
       is_handling: response.is_handling ?? false,
       can_process: response.is_handling || roles.includes("can_process"),
       can_assign: response.can_assign ?? false,
+      can_view_all_report_groups: response.userPermission.includes(
+        "can_report_all_groups",
+      ),
       can_report_all_groups: Object.keys(response.handlingPermission).includes(
         "AD",
       ),

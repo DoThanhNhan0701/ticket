@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getRequest } from "@/lib/api/client";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import { parseApiResponse } from "@/lib/api/response-schema";
@@ -10,10 +11,26 @@ import {
 } from "../schemas/workload-schema";
 
 const endpoints = API_ENDPOINTS.reports;
+const accountTeamSchema = z.object({
+  id: z.number().int(),
+  team: z.number().int().positive().nullable(),
+});
+
+async function getAccountTeam(userId: number, signal: AbortSignal) {
+  const account = parseApiResponse(
+    accountTeamSchema,
+    await getRequest<unknown>(`${API_ENDPOINTS.settings.users}${userId}`, {
+      signal,
+    }),
+    "Dữ liệu báo cáo không hợp lệ.",
+  );
+  return account.id === userId ? account.team : null;
+}
 
 export async function getReportSubjects(
   kind: "employee" | "team",
   signal: AbortSignal,
+  teamScope: { userId: number | null; canViewAll: boolean },
 ) {
   if (kind === "employee") {
     const data = await getRequest<unknown>(endpoints.employees, { signal });
@@ -27,16 +44,19 @@ export async function getReportSubjects(
       filenameLabel: employeeLabel(username, first_name, last_name),
     }));
   }
+  const ownTeam =
+    teamScope.canViewAll || teamScope.userId === null
+      ? null
+      : await getAccountTeam(teamScope.userId, signal);
+  if (!teamScope.canViewAll && ownTeam === null) return [];
   const data = await getRequest<unknown>(endpoints.teamWorkload, { signal });
-  return parseApiResponse(
-    teamsSchema,
-    data,
-    "Dữ liệu báo cáo không hợp lệ.",
-  ).map(({ team_id, team__name, member_count }) => ({
-    value: String(team_id),
-    label: `${team__name} (${member_count})`,
-    filenameLabel: team__name,
-  }));
+  return parseApiResponse(teamsSchema, data, "Dữ liệu báo cáo không hợp lệ.")
+    .filter(({ team_id }) => teamScope.canViewAll || team_id === ownTeam)
+    .map(({ team_id, team__name, member_count }) => ({
+      value: String(team_id),
+      label: `${team__name} (${member_count})`,
+      filenameLabel: team__name,
+    }));
 }
 
 export function employeeLabel(

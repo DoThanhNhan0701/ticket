@@ -23,11 +23,17 @@ export function getVisibleReportGroups(
   permissions: UserPermissions | null,
   mode: ReportMode,
 ) {
-  const canViewAll = mode === "dashboard" || permissions?.can_report_all_groups;
+  const canViewAll =
+    mode === "dashboard"
+      ? permissions?.can_view_all_report_groups
+      : permissions?.can_report_all_groups;
   return groups.filter(
     (group) =>
       group.is_active &&
-      (canViewAll || (userId !== null && group.is_manager === userId)),
+      (canViewAll ||
+        (userId !== null &&
+          (group.is_manager === userId ||
+            (mode === "dashboard" && group.ls_member.includes(userId))))),
   );
 }
 

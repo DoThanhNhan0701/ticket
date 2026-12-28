@@ -22,6 +22,7 @@ export interface UserPermissions {
   can_process?: boolean;
   can_assign?: boolean;
   can_report?: boolean;
+  can_view_all_report_groups?: boolean;
   can_report_all_groups?: boolean;
   can_system?: boolean;
   can_allticket?: boolean;

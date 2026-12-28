@@ -13,7 +13,7 @@ import {
   within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { workspacePages } from "@/app/navigation";
 import { COOKIE_TOKEN_KEY } from "@/constants/auth";
@@ -62,7 +62,11 @@ beforeEach(() => {
     username: "Reporter",
     userId: 42,
     avatarUrl: null,
-    permissions: { can_report: true, can_export: true },
+    permissions: {
+      can_report: true,
+      can_export: true,
+      can_view_all_report_groups: true,
+    },
     userPermission: null,
     isInitializing: false,
     isLoading: false,
@@ -106,13 +110,22 @@ afterEach(() => {
   client.clear();
   clearAuthSession();
 });
+function ReportLocation() {
+  const { search } = useLocation();
+  return (
+    <output hidden data-testid="report-location">
+      {search}
+    </output>
+  );
+}
 function renderPage(path = "/reports") {
-  const page = workspacePages.find((item) => item.path === path)!;
+  const page = workspacePages.find((item) => item.path === path.split("?")[0])!;
   return render(
     <QueryClientProvider client={client}>
       <AuthContext.Provider value={auth}>
         <MemoryRouter initialEntries={[path]}>
           <WorkspaceRoute page={page} />
+          <ReportLocation />
         </MemoryRouter>
       </AuthContext.Provider>
     </QueryClientProvider>,
@@ -776,6 +789,11 @@ it("searches and exports an employee report with the date range from the departm
   fireEvent.click(screen.getByRole("button", { name: "Tra cứu" }));
   await ready();
 
+  await waitFor(() =>
+    expect(screen.getByTestId("report-location").textContent).toContain(
+      "startdate=2026-10-01",
+    ),
+  );
   fireEvent.click(screen.getByRole("tab", { name: "Nhân viên" }));
   await screen.findByRole("combobox", { name: "Nhân viên" });
   expect((screen.getByLabelText(/Từ ngày/) as HTMLInputElement).value).toBe(
@@ -921,4 +939,62 @@ it("preserves multiple assignments to one request and exports team filters witho
   expect(exported.get("status")).toBe("3");
   expect(exported.get("search")).toBe("SUP-42");
   expect(exported.has("page")).toBe(false);
+});
+
+it("limits the department report to memberships without the all-department permission", async () => {
+  auth.permissions = { can_report: true, can_report_all_groups: true };
+  groupResponse = () =>
+    Response.json({
+      ...pagination,
+      count: groups.length,
+      results: [{ ...groups[0], is_manager: 84 }, ...groups.slice(1)],
+    });
+  renderPage();
+  await screen.findByRole("combobox", { name: "Bộ phận xử lý" });
+  fireEvent.click(screen.getByRole("combobox", { name: "Bộ phận xử lý" }));
+  expect(await screen.findByRole("option", { name: "IT" })).toBeTruthy();
+  expect(screen.queryByRole("option", { name: "HR" })).toBeNull();
+  expect(calls("/api/report")).toHaveLength(0);
+});
+
+it("limits team workload to the signed-in account's team and rejects a saved foreign team", async () => {
+  auth.permissions = { can_report: true };
+  const fallback = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((input, init) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/api/usermmanager/42")
+      return Promise.resolve(Response.json({ id: 42, team: 3 }));
+    if (url.pathname === "/api/report/team-workload/")
+      return Promise.resolve(
+        Response.json([
+          { team_id: 3, team__name: "Support", member_count: 2 },
+          { team_id: 4, team__name: "QA", member_count: 1 },
+        ]),
+      );
+    return fallback(input, init);
+  });
+  renderPage("/reports?tab=team-workload&team=4");
+  const selector = await screen.findByRole("combobox", { name: "Team" });
+  await waitFor(() =>
+    expect(calls("/api/report/team-workload/")).toHaveLength(1),
+  );
+  fireEvent.click(selector);
+  expect(
+    await screen.findByRole("option", { name: "Support (2)" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("option", { name: "QA (1)" })).toBeNull();
+  expect(calls("/api/report/team-workload/")).toHaveLength(1);
+  expect(
+    screen.getByRole("button", { name: "Xuất Excel" }).hasAttribute("disabled"),
+  ).toBe(true);
+});
+
+it("does not fetch a department report for an out-of-scope ID in the URL", async () => {
+  auth.permissions = { can_report: true };
+  renderPage(
+    "/reports?handlinggroup=4&startdate=2026-10-01&enddate=2026-10-19",
+  );
+  await screen.findByRole("combobox", { name: "Bộ phận xử lý" });
+  expect(calls("/api/report")).toHaveLength(0);
+  expect(screen.queryByRole("region", { name: "Kết quả báo cáo" })).toBeNull();
 });

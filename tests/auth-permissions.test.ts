@@ -85,3 +85,13 @@ it.each([{ AD: [] }, { AD: ["can_report"] }])(
     expect(permission.can_system).toBeUndefined();
   },
 );
+
+it("uses the new position permission for report scope independently of export scope", async () => {
+  vi.mocked(getRequest).mockResolvedValue({
+    ...account,
+    userPermission: ["can_report", "can_report_all_groups"],
+  });
+  const { permission } = await getUserPermissionRequest();
+  expect(permission.can_view_all_report_groups).toBe(true);
+  expect(permission.can_report_all_groups).toBe(false);
+});

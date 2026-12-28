@@ -89,7 +89,8 @@ function canExportResult(
 }
 
 function useWorkloadReport(kind: "employee" | "team") {
-  const { userId } = useAuthContext();
+  const { userId, permissions } = useAuthContext();
+  const canViewAll = permissions?.can_view_all_report_groups === true;
   const { params, dates, update } = useReportLocation();
   const savedSubject = readReportId(params.get(kind));
   const [applied, setApplied] = useState<WorkloadFilters | null>(() =>
@@ -105,8 +106,9 @@ function useWorkloadReport(kind: "employee" | "team") {
   });
   const matches = matchesReport(applied, { startdate, enddate, subject });
   const options = useQuery({
-    queryKey: ["report-subjects", userId, kind],
-    queryFn: ({ signal }) => getReportSubjects(kind, signal),
+    queryKey: ["report-subjects", userId, kind, canViewAll],
+    queryFn: ({ signal }) =>
+      getReportSubjects(kind, signal, { userId, canViewAll }),
     retry: false,
   });
   const selected = options.data?.find(
@@ -133,6 +135,7 @@ function useWorkloadReport(kind: "employee" | "team") {
     },
   });
   const canExport =
+    Boolean(selected) &&
     matches &&
     !report.isFetching &&
     canExportResult(report.data, report.isSuccess);
