@@ -12,7 +12,8 @@ import {
 
 function ShareChart({
   data,
-}: Readonly<{ data: ReportResponse["dict_bieudo_02"] }>) {
+  employee,
+}: Readonly<{ data: ReportResponse["dict_bieudo_02"]; employee: boolean }>) {
   useLocale();
   const entries = Object.entries(data);
   const total = entries.reduce((sum, [, value]) => sum + value, 0);
@@ -25,7 +26,10 @@ function ShareChart({
   return (
     <Card className="min-w-0 gap-4 p-4 sm:p-5">
       <h2 className="text-base font-semibold">
-        {t("reports", "Tỷ lệ đảm nhận")}
+        {t(
+          "reports",
+          employee ? "Tỷ lệ đảm nhận theo bộ phận" : "Tỷ lệ đảm nhận",
+        )}
       </h2>
       {total > 0 ? (
         <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-5 sm:flex-row">
@@ -79,14 +83,22 @@ function ShareChart({
   );
 }
 
-export function ReportCharts({ report }: Readonly<{ report: ReportResponse }>) {
+export function ReportCharts({
+  report,
+  employee = false,
+}: Readonly<{ report: ReportResponse; employee?: boolean }>) {
   useLocale();
   return (
     <div className="space-y-4">
       <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-        <ShareChart data={report.dict_bieudo_02} />
+        <ShareChart data={report.dict_bieudo_02} employee={employee} />
         <ReportRateChart
-          title={t("reports", "Tỷ lệ yêu cầu đúng thời hạn")}
+          title={t(
+            "reports",
+            employee
+              ? "Tỷ lệ đúng hạn theo bộ phận"
+              : "Tỷ lệ yêu cầu đúng thời hạn",
+          )}
           data={report.dict_bieudo_03}
         />
       </div>

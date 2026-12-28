@@ -294,84 +294,34 @@ export async function help(h: Harness) {
   await h.run(
     "help",
     "/help",
-    "Header help navigation, chapter next/previous and table-of-contents SPA",
+    "Help navigation and retry when the PDF cannot be loaded",
     async () => {
-      await p
-        .getByRole("button", { name: "Hướng dẫn sử dụng", exact: true })
-        .click();
-      await expect(p).toHaveURL(/\/help/);
-      await expect(
-        p.getByRole("heading", { name: "Hướng dẫn sử dụng", exact: true }),
-      ).toBeVisible();
-      const chapters = p
-        .getByRole("navigation", { name: "Mục lục hướng dẫn", exact: true })
-        .getByRole("button");
-      await expect(chapters.first()).toBeVisible();
-      const previous = p.getByRole("button", {
-        name: "Chương trước",
-        exact: true,
-      });
-      const next = p.getByRole("button", {
-        name: "Chương tiếp theo",
-        exact: true,
-      });
-      await chapters.first().click();
-      await expect(previous).toBeDisabled();
-      // Read every chapter from the real Word document through the rendered UI.
-      const count = await chapters.count();
-      expect(count).toBe(15);
-      for (let index = 0; index < count; index++) {
-        if (index) await next.click();
-        await expect(p).toHaveURL(
-          (url) => url.searchParams.get("chapter") === String(index + 1),
-        );
-        await expect(p.locator("#user-guide-title")).toHaveText(
-          new RegExp(`^${index + 1}\\.`),
-        );
-        await expect(p.locator(".guide-document").last()).not.toBeEmpty();
-      }
-      await expect(next).toBeDisabled();
-      await previous.click();
-      await expect(p).toHaveURL(
-        (url) => url.searchParams.get("chapter") === "14",
+      await p.route("**/api/download-file-manual/", (route) =>
+        route.fulfill({
+          status: 503,
+          headers: { "access-control-allow-origin": "*" },
+        }),
       );
-      await chapters.first().click();
-      h.visits.add("/help");
-    },
-  );
-  await h.run(
-    "help",
-    "/help",
-    "Download original Word document through UI",
-    async () => {
-      const pending = p.waitForEvent("download");
-      await p
-        .getByRole("link", { name: "Tải tài liệu Word", exact: true })
-        .click();
-      const file = await pending;
-      expect(
-        fs
-          .readFileSync(await file.path())
-          .subarray(0, 2)
-          .toString(),
-      ).toBe("PK");
-    },
-  );
-  await h.run(
-    "help",
-    "/help",
-    "Responsive document reader and mobile chapter selector",
-    async () => {
-      await h.responsive();
-      await p.setViewportSize({ width: 390, height: 844 });
-      await p
-        .getByRole("combobox", { name: "Chọn chương hướng dẫn", exact: true })
-        .click();
-      await p.getByRole("option").nth(1).click();
-      await expect(
-        p.getByRole("combobox", { name: "Chọn chương hướng dẫn", exact: true }),
-      ).toBeVisible();
-      await p.setViewportSize({ width: 1440, height: 900 });
+      try {
+        await p.getByRole("button", { name: /^Menu tài khoản của / }).click();
+        await p
+          .getByRole("menuitem", { name: "Hướng dẫn sử dụng", exact: true })
+          .click();
+        await expect(p).toHaveURL(/\/help/);
+        await expect(
+          p.getByRole("heading", { name: "Hướng dẫn sử dụng", exact: true }),
+        ).toBeVisible();
+        await expect(p.getByRole("alert")).toContainText(
+          "Không đọc được tài liệu hướng dẫn.",
+        );
+        await expect(p.getByRole("button", { name: "Thử lại" })).toBeVisible();
+        await expect(p.getByRole("link", { name: "Mở tệp PDF" })).toHaveCount(
+          0,
+        );
+        h.visits.add("/help");
+      } finally {
+        await p.unroute("**/api/download-file-manual/");
+      }
     },
   );
 }

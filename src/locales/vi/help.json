@@ -15,7 +15,9 @@
   "Phiên bản {0}": "Phiên bản {0}",
   "Cập nhật {0}": "Cập nhật {0}",
   "Tra cứu hướng dẫn sử dụng Rainscales Ticket": "Tra cứu hướng dẫn sử dụng Rainscales Ticket",
-  "Tải tài liệu Word": "Tải tài liệu Word",
   "Đang tải tài liệu hướng dẫn…": "Đang tải tài liệu hướng dẫn…",
-  "Không đọc được tài liệu hướng dẫn. Vui lòng thử lại hoặc tải bản Word.": "Không đọc được tài liệu hướng dẫn. Vui lòng thử lại hoặc tải bản Word."
+  "Không đọc được tài liệu hướng dẫn. Vui lòng thử lại.": "Không đọc được tài liệu hướng dẫn. Vui lòng thử lại.",
+  "Tài liệu hướng dẫn PDF": "Tài liệu hướng dẫn PDF",
+  "Mở tệp PDF": "Mở tệp PDF",
+  "Thử lại": "Thử lại"
 }

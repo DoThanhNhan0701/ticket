@@ -2,6 +2,10 @@
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import {
+  loadManualPdfUrl,
+  MANUAL_PDF_ENDPOINT,
+} from "@/features/help/api/manual-pdf-api";
+import {
   convertGuideDocument,
   loadUserGuide,
   parseGuideHtml,
@@ -94,3 +98,16 @@ it("renders documents without chapter headings and rejects empty documents", () 
   ]);
   expect(() => parseGuideHtml("<p></p>")).toThrow("không có nội dung");
 });
+
+it.each(["media/manual_v101.pdf", "/media/manual_v101.pdf"])(
+  "opens the manual path %s on the Ticket media origin",
+  async (path_file) => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ path_file }));
+    vi.stubGlobal("fetch", fetcher);
+    const signal = new AbortController().signal;
+    await expect(loadManualPdfUrl(signal)).resolves.toBe(
+      "https://ticket.rainscales.com.vn/media/manual_v101.pdf",
+    );
+    expect(fetcher).toHaveBeenCalledWith(MANUAL_PDF_ENDPOINT, { signal });
+  },
+);

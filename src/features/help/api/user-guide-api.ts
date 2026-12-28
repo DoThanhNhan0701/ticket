@@ -2,11 +2,11 @@ import mammoth from "mammoth/mammoth.browser";
 import DOMPurify from "dompurify";
 import { t, type Locale } from "@/i18n";
 
-export const USER_GUIDE_FILENAME =
-  "Rainscales-Ticket-Huong-dan-su-dung-toan-bo-website.docx";
+import { USER_GUIDE_FILENAME } from "../guide-files";
+
+export { USER_GUIDE_FILENAME, ENGLISH_GUIDE_FILENAME } from "../guide-files";
 export const USER_GUIDE_URL = `/docs/${USER_GUIDE_FILENAME}`;
 export const ENGLISH_GUIDE_URL = "/docs/Rainscales-Ticket-User-Guide.html";
-export const ENGLISH_GUIDE_FILENAME = "Rainscales-Ticket-User-Guide.docx";
 
 export interface GuideChapter {
   title: string;

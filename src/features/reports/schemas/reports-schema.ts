@@ -13,7 +13,7 @@ const idStringSchema = z
     "Bộ phận xử lý không hợp lệ.",
   );
 
-const dateSchema = z
+export const dateSchema = z
   .string()
   .trim()
   .transform((value, context) => {

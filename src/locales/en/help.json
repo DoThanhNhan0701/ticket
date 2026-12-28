@@ -15,7 +15,9 @@
   "Phiên bản {0}": "Version {0}",
   "Cập nhật {0}": "Updated {0}",
   "Tra cứu hướng dẫn sử dụng Rainscales Ticket": "Rainscales Ticket user guide",
-  "Tải tài liệu Word": "Download Word document",
   "Đang tải tài liệu hướng dẫn…": "Loading the user guide…",
-  "Không đọc được tài liệu hướng dẫn. Vui lòng thử lại hoặc tải bản Word.": "Unable to read the user guide. Try again or download the Word document."
+  "Không đọc được tài liệu hướng dẫn. Vui lòng thử lại.": "Unable to read the user guide. Please try again.",
+  "Tài liệu hướng dẫn PDF": "PDF user guide",
+  "Mở tệp PDF": "Open PDF",
+  "Thử lại": "Retry"
 }

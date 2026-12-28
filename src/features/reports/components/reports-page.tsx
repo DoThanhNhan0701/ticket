@@ -1,6 +1,6 @@
 import { t, translateMessage, useLocale } from "@/i18n";
 import { ErrorToast } from "@/components/error-toast";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { localizedToast as toast } from "@/i18n/toast";
 import { useAuthContext } from "@/features/auth/hooks/use-auth-context";
@@ -23,6 +23,7 @@ import {
 } from "../utils/report-options";
 import { ReportFiltersForm } from "./report-filters";
 import { ReportResults } from "./report-results";
+import { readReportId, useReportLocation } from "../utils/report-location";
 
 export function ReportsPage({
   mode = "dashboard",
@@ -30,7 +31,12 @@ export function ReportsPage({
   useLocale();
   const namespace = mode === "dashboard" ? "reports" : "data-export";
   const { userId, permissions } = useAuthContext();
-  const defaults = useMemo(() => getDefaultReportFilters(mode), [mode]);
+  const { params, dates, update } = useReportLocation();
+  const defaults = getDefaultReportFilters(mode);
+  if (mode === "dashboard")
+    Object.assign(defaults, dates, {
+      handlinggroup: readReportId(params.get("handlinggroup")),
+    });
   const [applied, setApplied] = useState<ReportFilters | null>(null);
   const exporting = useRef(false);
   const groupsQuery = useQuery({
@@ -83,6 +89,12 @@ export function ReportsPage({
     download.mutate(filters);
   };
   const apply = (filters: ReportFilters) => {
+    update({
+      startdate: filters.startdate,
+      enddate: filters.enddate,
+      handlinggroup: filters.handlinggroup,
+      page: undefined,
+    });
     if (JSON.stringify(filters) === JSON.stringify(values))
       void report.refetch();
     else setApplied(filters);

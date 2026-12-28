@@ -41,6 +41,11 @@ const SettingsList = lazy(() =>
     default: m.SettingsList,
   })),
 );
+const ReportDashboard = lazy(() =>
+  import("@/features/reports/components/report-dashboard").then((m) => ({
+    default: m.ReportDashboard,
+  })),
+);
 const ReportsPage = lazy(() =>
   import("@/features/reports/components/reports-page").then((m) => ({
     default: m.ReportsPage,
@@ -110,7 +115,7 @@ export function WorkspacePage({
       <RequestCreate key={`${userId}:${params.get("clone") ?? "new"}`} />
     );
   if (page.path === APP_ROUTES.reports.overview)
-    content = <ReportsPage key="report-dashboard" />;
+    content = <ReportDashboard key="report-dashboard" />;
   if (page.path === APP_ROUTES.reports.export)
     content = <ReportsPage key="report-export" mode="export" />;
   if (page.path === APP_ROUTES.recruitment.requests)

@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-import { refreshFailedQueries } from "./fixtures/refresh-failed-queries";
-import { expectErrorToast } from "./fixtures/assert-error-toast";
-import { readFileSync } from "node:fs";
 import {
   cleanup,
   act,
@@ -18,12 +15,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import {
-  convertGuideDocument,
-  loadUserGuide,
-  USER_GUIDE_URL,
-  type GuideDocument,
-} from "@/features/help/api/user-guide-api";
+import { loadManualPdfUrl } from "@/features/help/api/manual-pdf-api";
 import App from "@/app/app";
 import { ApiError } from "@/lib/api/api-error";
 import { PendingAttachmentsProvider } from "@/features/requests/providers/pending-attachments-provider";
@@ -105,24 +97,25 @@ vi.mock("@/features/recruitment/api/recruitment-api", () => ({
   exportRecruitment: vi.fn(),
 }));
 
-vi.mock("@/features/help/api/user-guide-api", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/features/help/api/user-guide-api")>();
-  return { ...actual, loadUserGuide: vi.fn() };
-});
+vi.mock("@/features/help/api/manual-pdf-api", () => ({
+  MANUAL_PDF_ENDPOINT: "/api/download-file-manual/",
+  loadManualPdfUrl: vi.fn(),
+}));
 
+vi.mock("@/features/help/components/manual-pdf-viewer", () => ({
+  ManualPdfViewer: ({ url }: { url: string }) => (
+    <div aria-label="Tài liệu hướng dẫn PDF">{url}</div>
+  ),
+}));
+
+const manualPdfUrl = "https://ticket.rainscales.com.vn/media/manual_v101.pdf";
 let client: QueryClient;
 let auth: AuthContextValue;
-let guideDocument: GuideDocument;
 const replaceLocationMock = vi.fn();
 
 beforeAll(async () => {
   // Keep cold Vite module transformation outside UI assertion deadlines.
   await Promise.all([import("@/pages/workspace"), import("@/pages/help")]);
-  const buffer = Uint8Array.from(
-    readFileSync(new URL("../public" + USER_GUIDE_URL, import.meta.url)),
-  ).buffer;
-  guideDocument = await convertGuideDocument(buffer);
 });
 
 beforeEach(() => {
@@ -132,7 +125,7 @@ beforeEach(() => {
     ...window.location,
     replace: replaceLocationMock,
   });
-  vi.mocked(loadUserGuide).mockResolvedValue(guideDocument);
+  vi.mocked(loadManualPdfUrl).mockResolvedValue(manualPdfUrl);
   localStorage.clear();
   document.cookie = "rainscales_sidebar_collapsed=; Max-Age=0; Path=/";
   vi.stubGlobal(
@@ -269,7 +262,7 @@ it("preserves unsent files and reply text across all detail tabs, warning only w
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("opens the guide from the header and lets signed-in users read chapters without feature permissions", async () => {
+it("opens the guide from the header and lets signed-in users view the PDF without feature permissions", async () => {
   auth.permissions = {};
   renderApp("/help?chapter=2");
   const account = await screen.findByRole("button", {
@@ -284,23 +277,13 @@ it("opens the guide from the header and lets signed-in users read chapters witho
     name: "Hướng dẫn sử dụng",
   });
   fireEvent.click(help);
-  await screen.findByRole("heading", { name: "1. Bắt đầu sử dụng" });
-  expect(screen.getByTestId("current-path").textContent).toBe("/help");
-  fireEvent.click(
-    screen.getByRole("button", { name: "4. Tạo một yêu cầu mới" }),
-  );
-  await screen.findByRole("heading", { name: "4. Tạo một yêu cầu mới" });
-  expect(screen.getByTestId("current-path").textContent).toBe(
-    "/help?chapter=4",
-  );
   expect(
-    screen.getByRole("heading", { name: "4.7. Gửi và kiểm tra kết quả" }),
-  ).toBeTruthy();
-  const download = screen.getByRole("link", { name: "Tải tài liệu Word" });
-  expect(download.getAttribute("href")).toBe(
-    "/docs/Rainscales-Ticket-Huong-dan-su-dung-toan-bo-website.docx",
-  );
-  expect(download.hasAttribute("download")).toBe(true);
+    (await screen.findByLabelText("Tài liệu hướng dẫn PDF")).textContent,
+  ).toBe(manualPdfUrl);
+  expect(screen.getByTestId("current-path").textContent).toBe("/help");
+  expect(
+    screen.getByRole("link", { name: "Mở tệp PDF" }).getAttribute("href"),
+  ).toBe(manualPdfUrl);
 });
 
 it("keeps account actions inside the popover and signs out only when selected", async () => {
@@ -323,65 +306,17 @@ it("keeps account actions inside the popover and signs out only when selected", 
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 });
 
-it("falls back to the first guide chapter for an invalid chapter link", async () => {
-  renderApp("/help?chapter=999");
-  await screen.findByRole("heading", { name: "1. Bắt đầu sử dụng" });
-});
-
-it("offers Word download and retries when reading the guide fails", async () => {
-  vi.mocked(loadUserGuide).mockRejectedValueOnce(new Error("Network failed"));
+it("retries online when the manual API fails", async () => {
+  vi.mocked(loadManualPdfUrl).mockRejectedValueOnce(
+    new Error("Network failed"),
+  );
   renderApp("/help");
-  await expectErrorToast("Không đọc được tài liệu hướng dẫn.");
-  expect(screen.queryByRole("alert")).toBeNull();
-  expect(
-    screen
-      .getByRole("link", { name: "Tải tài liệu Word" })
-      .getAttribute("href"),
-  ).toBe(USER_GUIDE_URL);
-  expect(screen.queryByRole("button", { name: /^Thử lại/ })).toBeNull();
-  await refreshFailedQueries(client);
-  await screen.findByRole("heading", { name: "1. Bắt đầu sử dụng" });
-});
-
-it("opens a chapter through the table of contents inside the original Word document", async () => {
-  renderApp("/help");
-  await screen.findByRole("heading", { name: "1. Bắt đầu sử dụng" });
-  fireEvent.click(screen.getByText("Thông tin tài liệu"));
-  fireEvent.click(
-    screen.getByRole("link", { name: /^4\. Tạo một yêu cầu mới/ }),
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Không đọc được tài liệu hướng dẫn.",
   );
-  await screen.findByRole("heading", { name: "4. Tạo một yêu cầu mới" });
-  expect(screen.getByTestId("current-path").textContent).toBe(
-    "/help?chapter=4",
-  );
-});
-
-it("moves between guide chapters and disables navigation at the boundaries", async () => {
-  renderApp("/help");
-  await screen.findByRole("heading", { name: "1. Bắt đầu sử dụng" });
-  expect(
-    (screen.getByRole("button", { name: "Chương trước" }) as HTMLButtonElement)
-      .disabled,
-  ).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "Chương tiếp theo" }));
-  expect(screen.getByTestId("current-path").textContent).toBe(
-    "/help?chapter=2",
-  );
-  expect(
-    screen
-      .getByRole("button", { name: "Chương trước" })
-      .hasAttribute("disabled"),
-  ).toBe(false);
-  fireEvent.click(screen.getByRole("button", { name: "Chương trước" }));
-  await screen.findByRole("heading", { name: "1. Bắt đầu sử dụng" });
-  fireEvent.click(
-    screen.getByRole("button", { name: "15. Khi gặp vấn đề và cần hỗ trợ" }),
-  );
-  expect(
-    screen
-      .getByRole("button", { name: "Chương tiếp theo" })
-      .hasAttribute("disabled"),
-  ).toBe(true);
+  expect(screen.queryByRole("link", { name: "Mở tệp PDF" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+  await screen.findByLabelText("Tài liệu hướng dẫn PDF");
 });
 
 it("requires sign-in before opening the user guide", async () => {
@@ -392,7 +327,7 @@ it("requires sign-in before opening the user guide", async () => {
       "https://homepage.aiminds.io.vn/",
     ),
   );
-  expect(vi.mocked(loadUserGuide)).not.toHaveBeenCalled();
+  expect(vi.mocked(loadManualPdfUrl)).not.toHaveBeenCalled();
 });
 
 it("redirects the root to the request list with no overview navigation", async () => {

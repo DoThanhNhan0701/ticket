@@ -95,6 +95,10 @@ export const API_ENDPOINTS = {
   },
   reports: {
     summary: "/report",
+    employees: "/report/employees/",
+    exportEmployee: "/report/employees/export/",
+    teamWorkload: "/report/team-workload/",
+    exportTeamWorkload: "/report/team-workload/export/",
     exportExcel: "/export_excel",
     exportTicketType: "/export_ticket_type",
   },

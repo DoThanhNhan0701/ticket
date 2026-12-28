@@ -747,3 +747,178 @@ it("returns to one check when selecting an individual type and resets All when c
 });
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+it("searches and exports an employee report with the date range from the department tab", async () => {
+  const fallback = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((input, init) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/api/report/employees/") {
+      return Promise.resolve(
+        Response.json(
+          url.searchParams.has("employee")
+            ? reportFixture
+            : [{ id: 8, username: "lan", first_name: "Lan" }],
+        ),
+      );
+    }
+    if (url.pathname === "/api/report/employees/export/")
+      return Promise.resolve(exportResponse());
+    return fallback(input, init);
+  });
+  renderPage();
+  await chooseGroup();
+  fireEvent.change(screen.getByLabelText(/Từ ngày/), {
+    target: { value: "01/10/2026" },
+  });
+  fireEvent.change(screen.getByLabelText(/Đến ngày/), {
+    target: { value: "19/10/2026" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Tra cứu" }));
+  await ready();
+
+  fireEvent.click(screen.getByRole("tab", { name: "Nhân viên" }));
+  await screen.findByRole("combobox", { name: "Nhân viên" });
+  expect((screen.getByLabelText(/Từ ngày/) as HTMLInputElement).value).toBe(
+    "01/10/2026",
+  );
+  await waitFor(() => expect(calls("/api/report/employees/")).toHaveLength(1));
+  await select("Nhân viên", "Lan (lan)");
+  expect(calls("/api/report/employees/")).toHaveLength(1);
+  expect(
+    screen.getByRole("button", { name: "Xuất Excel" }).hasAttribute("disabled"),
+  ).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Tra cứu" }));
+  await ready();
+  expect(screen.getByText("Tỷ lệ đúng hạn theo bộ phận")).toBeTruthy();
+  const request = {
+    startdate: "2026-10-01",
+    enddate: "2026-10-19",
+    employee: "8",
+  };
+  expect(
+    Object.fromEntries(
+      new URL(String(calls("/api/report/employees/")[1][0])).searchParams,
+    ),
+  ).toEqual(request);
+  fireEvent.click(screen.getByRole("button", { name: "Xuất Excel" }));
+  await waitFor(() =>
+    expect(downloadFile).toHaveBeenCalledWith(
+      expect.any(NodeBlob),
+      "Bao-cao-nhan-vien_Lan (lan)_2026-10-01_2026-10-19.xlsx",
+    ),
+  );
+  expect(
+    Object.fromEntries(
+      new URL(String(calls("/api/report/employees/export/")[0][0]))
+        .searchParams,
+    ),
+  ).toEqual(request);
+  fireEvent.change(screen.getByLabelText(/Từ ngày/), {
+    target: { value: "02/10/2026" },
+  });
+  expect(screen.queryByText("Tỷ lệ đúng hạn theo bộ phận")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Xuất Excel" }).hasAttribute("disabled"),
+  ).toBe(true);
+});
+
+it("preserves multiple assignments to one request and exports team filters without pagination", async () => {
+  const ticket = {
+    ticket_id: 42,
+    ticket__ticket_code: "SUP-42",
+    ticket__title: "Lỗi chung",
+    ticket__duedate: "2026-10-18",
+  };
+  const teamReport = {
+    count: 12,
+    assignment_count: 2,
+    ticket_count: 1,
+    member_count: 2,
+    working_members: 2,
+    approved_count: 1,
+    approved_tickets: [{ id: 43, ticket_code: "SUP-43", title: "Đã duyệt" }],
+    departments: [
+      { ticket__handling_group_id: 3, ticket__handling_group__name: "IT" },
+    ],
+    statuses: [
+      { id: 1, name: "Mới tạo" },
+      { id: 2, name: "Đã duyệt" },
+      { id: 3, name: "Đang xử lý" },
+    ],
+    employee_counts: [
+      { id: 8, username: "lan", status_counts: { 3: 1 }, ticket_count: 1 },
+      { id: 9, username: "minh", status_counts: { 3: 1 }, ticket_count: 1 },
+    ],
+    results: [
+      { ...ticket, id: 11, user__username: "lan" },
+      { ...ticket, id: 12, user__username: "minh" },
+    ],
+  };
+  const fallback = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((input, init) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/api/report/team-workload/") {
+      return Promise.resolve(
+        Response.json(
+          url.searchParams.has("team")
+            ? teamReport
+            : [{ team_id: 3, team__name: "Support", member_count: 2 }],
+        ),
+      );
+    }
+    if (url.pathname === "/api/report/team-workload/export/")
+      return Promise.resolve(exportResponse());
+    return fallback(input, init);
+  });
+  renderPage();
+  await screen.findByRole("tab", { name: "Báo cáo theo team" });
+  fireEvent.click(screen.getByRole("tab", { name: "Báo cáo theo team" }));
+  await screen.findByRole("combobox", { name: "Team" });
+  await waitFor(() =>
+    expect(calls("/api/report/team-workload/")).toHaveLength(1),
+  );
+  await select("Team", "Support (2)");
+  fireEvent.click(screen.getByRole("button", { name: "Tra cứu" }));
+  expect(await screen.findAllByRole("link", { name: "SUP-42" })).toHaveLength(
+    2,
+  );
+  expect(
+    screen.getAllByRole("link", { name: "SUP-42" })[0].getAttribute("href"),
+  ).toBe("/requests/42");
+  expect(screen.queryByRole("columnheader", { name: "Mới tạo" })).toBeNull();
+  fireEvent.change(screen.getByLabelText("Mã hoặc tiêu đề"), {
+    target: { value: " SUP-42 " },
+  });
+  fireEvent.change(screen.getByLabelText("Trạng thái"), {
+    target: { value: "3" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Lọc" }));
+  await waitFor(() =>
+    expect(
+      new URL(
+        String(calls("/api/report/team-workload/").slice(-1)[0]?.[0]),
+      ).searchParams.get("search"),
+    ).toBe("SUP-42"),
+  );
+  await screen.findAllByRole("link", { name: "SUP-42" });
+  fireEvent.click(screen.getByRole("button", { name: "Trang sau" }));
+  await waitFor(() =>
+    expect(
+      new URL(
+        String(calls("/api/report/team-workload/").slice(-1)[0]?.[0]),
+      ).searchParams.get("page"),
+    ).toBe("2"),
+  );
+  await screen.findAllByRole("link", { name: "SUP-42" });
+  fireEvent.click(screen.getByRole("button", { name: "Xuất Excel" }));
+  await waitFor(() =>
+    expect(calls("/api/report/team-workload/export/")).toHaveLength(1),
+  );
+  const exported = new URL(
+    String(calls("/api/report/team-workload/export/")[0][0]),
+  ).searchParams;
+  expect(exported.get("team")).toBe("3");
+  expect(exported.get("status")).toBe("3");
+  expect(exported.get("search")).toBe("SUP-42");
+  expect(exported.has("page")).toBe(false);
+});
