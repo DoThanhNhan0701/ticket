@@ -1,7 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
-import { BookOpen, ChevronDown, LogOut } from "lucide-react";
-import { Link } from "react-router-dom";
-import { APP_ROUTES } from "@/constants/routes";
+import { ChevronDown, LogOut } from "lucide-react";
 import { t, useLocale } from "@/i18n";
 import { useAuthContext } from "@/features/auth/hooks/use-auth-context";
 import { UserAvatar } from "@/components/user-avatar";
@@ -43,16 +41,6 @@ export function AccountMenu() {
             aria-label={t("layout", "Main navigation")}
             className="ticket-account-menu"
           >
-            <Menu.LinkItem
-              render={<Link to={APP_ROUTES.help} />}
-              label={t("layout", "Hướng dẫn sử dụng")}
-              className="ticket-account-menu-item ticket-menu-item"
-              closeOnClick
-            >
-              <BookOpen className="size-4" aria-hidden="true" />
-              <span>{t("layout", "Hướng dẫn sử dụng")}</span>
-            </Menu.LinkItem>
-            <Menu.Separator className="ticket-account-menu-separator" />
             <Menu.Item
               className="ticket-account-menu-item ticket-menu-item"
               onClick={() => void logout()}

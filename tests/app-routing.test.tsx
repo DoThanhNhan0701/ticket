@@ -265,17 +265,10 @@ it("preserves unsent files and reply text across all detail tabs, warning only w
 it("opens the guide from the header and lets signed-in users view the PDF without feature permissions", async () => {
   auth.permissions = {};
   renderApp("/help?chapter=2");
-  const account = await screen.findByRole("button", {
-    name: "Menu tài khoản của ticket-user",
-  });
-  expect(account.closest("header")).toBeTruthy();
-  expect(
-    screen.queryByRole("menuitem", { name: "Hướng dẫn sử dụng" }),
-  ).toBeNull();
-  fireEvent.click(account);
-  const help = await screen.findByRole("menuitem", {
+  const help = await screen.findByRole("link", {
     name: "Hướng dẫn sử dụng",
   });
+  expect(help.closest("header")).toBeTruthy();
   fireEvent.click(help);
   expect(
     (await screen.findByLabelText("Tài liệu hướng dẫn PDF")).textContent,
@@ -295,8 +288,8 @@ it("keeps account actions inside the popover and signs out only when selected", 
   fireEvent.click(account);
   const popover = await screen.findByRole("menu");
   expect(
-    within(popover).getByRole("menuitem", { name: "Hướng dẫn sử dụng" }),
-  ).toBeTruthy();
+    within(popover).queryByRole("menuitem", { name: "Hướng dẫn sử dụng" }),
+  ).toBeNull();
   expect(
     within(popover).queryByRole("menuitem", { name: "Ngôn ngữ" }),
   ).toBeNull();

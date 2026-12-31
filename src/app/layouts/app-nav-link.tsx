@@ -15,14 +15,14 @@ export function AppNavLink({
       title={label}
       className={({ isActive }) =>
         cn(
-          buttonVariants({ variant: "outline", size: "icon" }),
-          "h-9 w-9 gap-1.5 px-0 text-sm lg:w-auto lg:px-3",
+          buttonVariants({ variant: "outline", size: "sm" }),
+          "h-8 shrink-0 gap-1.5 whitespace-nowrap px-2 text-xs sm:text-sm",
           isActive && "border-primary bg-accent text-accent-foreground",
         )
       }
     >
       <Icon className="size-3.5" aria-hidden="true" />
-      <span className="hidden lg:inline">{label}</span>
+      <span>{label}</span>
     </NavLink>
   );
 }

@@ -14,7 +14,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { TruncatedText } from "@/components/truncated-text";
 import type { TemplateField } from "@/features/settings/schemas/template-schema";
 import type { RequestDetailData } from "../schemas/request-detail-schema";
 import type { CreateRequestValues } from "../schemas/create-request-schema";
@@ -222,8 +221,8 @@ export function TicketTemplate({
                 >
                   {index + 1}
                 </span>
-                <h3 className="min-w-0 text-sm font-semibold">
-                  <TruncatedText text={group.title} />
+                <h3 className="min-w-0 text-sm font-semibold whitespace-pre-wrap wrap-anywhere">
+                  {group.title}
                 </h3>
               </div>
               {canEdit && (
@@ -317,7 +316,7 @@ export function TicketTemplate({
                           <Tooltip>
                             <TooltipTrigger
                               type="button"
-                              className="block max-w-54 truncate rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="block min-w-0 max-w-54 rounded-sm text-left whitespace-pre-wrap wrap-anywhere outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               {field.title}
                             </TooltipTrigger>

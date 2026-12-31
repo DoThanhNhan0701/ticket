@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import { BookOpen } from "lucide-react";
 import { t } from "@/i18n";
+import { APP_ROUTES } from "@/constants/routes";
 import { BrandLogo } from "@/components/brand-logo";
 import { AccountMenu } from "./account-menu";
+import { AppNavLink } from "./app-nav-link";
 
 export function WorkspaceHeader({
   loading = false,
@@ -40,7 +43,14 @@ export function WorkspaceHeader({
           className="h-8 w-32 shrink-0 rounded-md bg-(--workspace-skeleton-soft)"
         />
       ) : (
-        <AccountMenu />
+        <div className="flex min-w-0 items-center gap-2">
+          <AppNavLink
+            to={APP_ROUTES.help}
+            label={t("layout", "Hướng dẫn sử dụng")}
+            icon={BookOpen}
+          />
+          <AccountMenu />
+        </div>
       )}
     </>
   );
